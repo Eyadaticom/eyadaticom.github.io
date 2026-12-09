@@ -1118,7 +1118,7 @@ async function gdNewer(){
   const m=$('#rmb');if(m&&!b.parentNode)m.after(b)}}catch(e){}
 }
 /* ===== نظام التفعيل والاشتراك (سيرفر المالك) ===== */
-const LIC_URL='';/* ضع هنا رابط سيرفر التفعيل (رابط تطبيق الويب من Apps Script وينتهي بـ /exec). إذا بقي فارغاً يعمل البرنامج بدون تفعيل */
+const LIC_URL='https://script.google.com/macros/s/AKfycbxZmDSXEmdzwSdBVh7YBdXCc1aLfoGuA841MHd9kNjRYnMyFM66PLdqLwsPhbpC8gs9RA/exec';/* ضع هنا رابط سيرفر التفعيل (رابط تطبيق الويب من Apps Script وينتهي بـ /exec). إذا بقي فارغاً يعمل البرنامج بدون تفعيل */
 const LIC_GRACE=14*864e5;/* أقصى مدة يعمل فيها البرنامج بدون إنترنت قبل أن يطلب التحقق من الاشتراك */
 let lic=null;
 const licK=()=>'ay_lic:'+(cur&&cur.email);
@@ -1350,7 +1350,7 @@ async function boot(){
 }
 
 /* التحديث التلقائي */
-const APPV='1.2.0',CHG=['تصميم شكل الوصفة: قوالب جاهزة بألوان وخطوط وشعار، أو صورة ورقتك المطبوعة مع سحب الحقول إلى أماكنها','نظام الاشتراك: فترة تجربة مجانية ثم التفعيل بكود','تنبيه قبل انتهاء الاشتراك، وإدخال كود التجديد من قائمة الحساب'];let upT=Date.now();
+const APPV='1.2.1',CHG=['ربط البرنامج بسيرفر التفعيل: فترة تجربة مجانية لكل طبيب جديد ثم التفعيل بكود','تصميم شكل الوصفة: قوالب جاهزة بألوان وخطوط وشعار، أو صورة ورقتك المطبوعة مع سحب الحقول إلى أماكنها','نظام الاشتراك: فترة تجربة مجانية ثم التفعيل بكود','تنبيه قبل انتهاء الاشتراك، وإدخال كود التجديد من قائمة الحساب'];let upT=Date.now();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{})}
 async function upChk(man){
  const um=t=>{const e=document.getElementById('upm');if(e&&man)e.textContent=t};
