@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="عيادتي">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="1.2.2">
+<meta name="app-version" content="1.3.0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>عيادتي</title>
 <meta name="theme-color" content="#0E6B73">
@@ -128,6 +128,7 @@ body.ov{overflow:hidden}body.ov #gdb{display:none!important}
 .owc code{font:700 16px ui-monospace,Menlo,monospace;letter-spacing:1px}
 .ost{font-size:12px;border-radius:20px;padding:1px 9px;font-weight:700;display:inline-block}
 .ost.a,.ost.p{background:#e3f4e6;color:#1d6b2c}.ost.t{background:#e6eefb;color:#1f4e99}.ost.e{background:#fff1dc;color:#8a5200}.ost.l{background:#fde4e1;color:#a3271b}
+.pwi{-webkit-text-security:disc;letter-spacing:2px}
 </style>
 </head>
 <body>
@@ -164,6 +165,7 @@ async function idbPut(v){const d=await idb();return new Promise((res,rej)=>{cons
 function flushSave(){clearTimeout(svT);svT=null;return idbPut(JSON.stringify(db)).catch(()=>toast('تعذّر الحفظ على ذاكرة الجهاز'))}
 const save=()=>{
  if(!cur)return;
+ try{syDirty()}catch(e){}
  if(useIDB){clearTimeout(svT);svT=setTimeout(flushSave,120);return}
  try{localStorage.setItem(K,JSON.stringify(db))}catch(e){toast('المساحة ممتلئة، احذف بعض الصور')}
 };
@@ -177,33 +179,42 @@ function ask(m,fn){sheet('<h3>'+m+'</h3><button class="btn" id="ok">تأكيد</
 const TL={ext:'مرضى القلع',comp:'مرضى الحشوات الضوئية',rct:'مرضى حشوات الجذور',imp:'مرضى الزراعة',ortho:'مرضى التقويم',crown:'مرضى التغليفات والجسور الثابتة',clean:'مرضى التنظيف والتبييض',cosm:'مرضى التجميل',rx:'الوصفة الطبية',debt:'ديون المرضى',cdebt:'ديون العيادة للمختبرات والشركات',exp:'قائمة المشتريات والمصاريف',inc:'قائمة الدخل اليومي',mon:'الملخص الشهري',sys:'تطوير النظام',arch:'الأرشفة'};
 const HX=[['dia','سكري'],['htn','ضغط'],['blood','سيولة دم'],['heart','أمراض قلب'],['pen','حساسية البنسلين'],['preg','حامل'],['epi','صرع']];
 const LK=['debt','cdebt','exp','inc','mon','sys','arch'],PH='-';
+/* قفل الأقسام: اختياري، والرمز مرتبط بحساب كوكل ويُحفظ مشفّراً مع بيانات الحساب */
+const lkCfg=()=>{db.lk=db.lk||{};return db.lk};
+const lkOn=()=>!!db.ph&&db.ph!==PH&&!(db.lk&&db.lk.on===false);
+const lkSecs=()=>{const a=db.lk&&Array.isArray(db.lk.s)?db.lk.s:LK;return a.includes('sys')?a:a.concat('sys')};
+const isLk=k=>lkOn()&&lkSecs().includes(k);
+const lkMin=()=>{const m=db.lk&&db.lk.t;return m===0?0:(+m||10)};
+async function sha2(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('ayadati:'+String(cur&&cur.email||'').toLowerCase()+':'+t));return 'v2:'+[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function pwOk(t){if(!db.ph||db.ph===PH)return false;if(String(db.ph).startsWith('v2:'))return (await sha2(t))===db.ph;if((await sha(t))===db.ph){db.ph=await sha2(t);save();return true}return false}
+const PWI=(id,ph,x)=>`<input id="${id}" class="pwi" type="${CSS&&CSS.supports&&CSS.supports('-webkit-text-security','disc')?'text':'password'}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore name="k${Math.random().toString(36).slice(2,8)}"${ph?` placeholder="${ph}"`:''}${x||''}>`;
 let adm=false,lkT=null,bad_n=0,bad_u=0;
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('tabasam:'+t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-function lockNow(){adm=false;if(LK.includes(tab))tab='ext';r();toast('تم القفل')}
-function idle(){clearTimeout(lkT);if(adm)lkT=setTimeout(()=>{if(adm){adm=false;if(LK.includes(tab))tab='ext';r();toast('قُفل تلقائياً بعد فترة عدم نشاط')}},600000)}
+function lockNow(){adm=false;if(isLk(tab))tab='ext';r();toast('تم القفل')}
+function idle(){clearTimeout(lkT);if(adm&&lkOn()&&lkMin())lkT=setTimeout(()=>{if(adm){adm=false;if(isLk(tab))tab='ext';r();toast('قُفل تلقائياً بعد فترة عدم نشاط')}},lkMin()*60000)}
 document.addEventListener('click',idle);
 async function unlock(){
  const i=$('#pw0'),m=$('#pe');
  if(Date.now()<bad_u){m.textContent='محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة';return}
- let ok=false;try{ok=(await sha(i.value))===(db.ph||PH)}catch(e){m.textContent='المتصفح لا يدعم التحقق هنا';return}
+ let ok=false;try{ok=await pwOk(i.value)}catch(e){m.textContent='المتصفح لا يدعم التحقق هنا';return}
  if(ok){adm=true;bad_n=0;idle();r();return}
  bad_n++;i.value='';m.textContent='الرمز غير صحيح';if(bad_n>=5){bad_u=Date.now()+30000;bad_n=0;m.textContent='رمز خاطئ عدة مرات، انتظر 30 ثانية'}
 }
-function pwBox(){sheet('<h3>تغيير الرمز</h3><label>الرمز الحالي<input id="pw1" type="password" autocomplete="off"></label><label>الرمز الجديد (6 خانات على الأقل)<input id="pw2" type="password" autocomplete="off"></label><label>تأكيد الرمز الجديد<input id="pw3" type="password" autocomplete="off"></label><p class="dg" id="pwe"></p><p class="mut">احفظ الرمز الجديد جيداً. وإذا نسيته يمكنك تعيين رمز جديد بتأكيد حساب كوكل من التطبيق.</p><div class="row2"><button class="btn" onclick="pwSave()">حفظ الرمز</button><button class="btn s" onclick="closeSheet()">إلغاء</button></div>')}
+function pwBox(){sheet('<h3>'+(lkOn()?'تغيير رمز القفل':'تعيين رمز القفل')+'</h3>'+(lkOn()?'<label>الرمز الحالي'+PWI('pw1')+'</label>':'')+'<label>الرمز الجديد (4 خانات على الأقل)'+PWI('pw2')+'</label><label>تأكيد الرمز الجديد'+PWI('pw3')+'</label><p class="dg" id="pwe"></p>'+(lkOn()?'<p class="mut">نسيت الرمز الحالي؟ <button class="lnk" style="display:inline;margin:0;min-height:0" onclick="pwForgot()">عيّن رمزاً جديداً بتأكيد حساب كوكل</button></p>':'')+'<div class="row2"><button class="btn" onclick="pwSave()">حفظ الرمز</button><button class="btn s" onclick="closeSheet()">إلغاء</button></div>')}
 async function pwSave(){
- const o=$('#pw1').value,n=$('#pw2').value,c=$('#pw3').value,e=$('#pwe');
- if((await sha(o))!==(db.ph||PH)){e.textContent='الرمز الحالي غير صحيح';return}
- if(n.length<6){e.textContent='الرمز الجديد قصير (6 خانات على الأقل)';return}
+ const o=$('#pw1')?$('#pw1').value:'',n=$('#pw2').value,c=$('#pw3').value,e=$('#pwe');
+ if(lkOn()&&!(await pwOk(o))){e.textContent='الرمز الحالي غير صحيح';return}
+ if(n.length<4){e.textContent='الرمز الجديد قصير (4 خانات على الأقل)';return}
  if(n!==c){e.textContent='تأكيد الرمز غير مطابق';return}
- db.ph=await sha(n);save();closeSheet();toast('تم تغيير الرمز');
+ db.ph=await sha2(n);lkCfg().on=true;save();closeSheet();adm=true;idle();r();toast('✓ تم حفظ رمز القفل');
 }
-function vLock(){return `<div class="cd" style="max-width:360px;margin:40px auto;text-align:center"><h3>🔒 ${TL[tab]}</h3><p class="mut">هذا القسم للمدير فقط. أدخل الرمز للدخول.</p><label>الرمز<input id="pw0" type="password" autocomplete="off" onkeydown="if(event.key==='Enter')unlock()"></label><p class="dg" id="pe"></p><button class="btn" onclick="unlock()">دخول</button><button class="lnk" onclick="pwForgot()">نسيت الرمز؟</button></div>`}
+function vLock(){return `<div class="cd" style="max-width:380px;margin:40px auto;text-align:center"><h3>🔒 ${TL[tab]}</h3><p class="mut">هذا القسم مقفل برمز صاحب العيادة.</p><label>الرمز${PWI('pw0','',' onkeydown="if(event.key===\'Enter\')unlock()"')}</label><p class="dg" id="pe"></p><button class="btn" onclick="unlock()">دخول</button><button class="lnk" onclick="pwForgot()">نسيت الرمز؟ عيّن رمزاً جديداً بتأكيد حساب كوكل</button></div>`}
 function go(t){tab=t;fq='';r();scrollTo(0,0)}
 function r(){
- uChip();
- $('#top').innerHTML=Object.keys(TL).map(k=>`<button class="${tab===k?'on':''}" onclick="go('${k}')">${LK.includes(k)&&!adm?'🔒 ':''}${TL[k]}</button>`).join('')+(adm?'<button onclick="lockNow()">🔓 قفل</button><button onclick="pwBox()">🔑 تغيير الرمز</button>':'');
+ tlBuild();uChip();
+ $('#top').innerHTML=Object.keys(TL).map(k=>`<button class="${tab===k?'on':''}" onclick="go('${k}')">${isLk(k)&&!adm?'🔒 ':''}${TL[k]}</button>`).join('')+(adm&&lkOn()?'<button onclick="lockNow()">🔓 قفل</button>':'');
  {const dm=arDue(),b=$('#rmb');if(b)b.innerHTML=(dm&&tab!=='arch'?`<div class="cd rmd"><b>📦 حان موعد أرشفة شهر ${dm}</b><p class="mut">احفظ نسخة من كل المعلومات وأرسلها إلى تيليجرام لحمايتها من الضياع.</p><button class="btn" onclick="go('arch')">فتح الأرشفة</button></div>`:'')+licBar()}
- if(LK.includes(tab)&&!adm){$('#m').innerHTML=vLock();return}
+ if(isLk(tab)&&!adm){$('#m').innerHTML=vLock();return}
  $('#m').innerHTML=({debt:vDebt,cdebt:vCDebt,exp:vExp,inc:vInc,mon:vMon,sys:vSys,arch:vArch,rx:vRx}[tab]||(()=>vList(tab)))();
  if(tab==='rx')pp();
 }
@@ -213,7 +224,7 @@ const stSum=x=>(x.st||[]).reduce((t,p)=>t+(+p.a||0),0);
 const paid=x=>(x.type==='rct'?sum(x.ss,'paid'):(+x.paid||0))+stSum(x);
 function debt(x){let d;if(x.type==='rct'){d=0;x.ss.forEach(s=>{if(s.rem!=='')d=+s.rem||0})}else d=+x.rem||0;return Math.max(0,d-stSum(x)-(+x.disc||0))}
 const hist=x=>HX.filter(([k])=>x.h[k]).map(a=>a[1]).concat(x.hx?[x.hx]:[]).join('، ')||'—';
-function det(x){const T=(x.teeth||[]).join(' '),m=n=>n===''||n==null?'—':money(n);
+function det0(x){const T=(x.teeth||[]).join(' '),m=n=>n===''||n==null?'—':money(n);
  return esc({ext:`${x.kind} ${T}`,comp:`${T}`,rct:`${T} ${x.diag||''} (جلسات: ${(x.ss||[]).filter(s=>s.note||s.img.length).length}/${(x.ss||[]).length})`,imp:`${T} ${x.company||''} | تكلفة الطبيب ${m(x.costDr)} | على المريض ${m(x.costPt)}`,ortho:`تكلفة الطبيب ${m(x.costDr)} | على المريض ${m(x.costPt)}`,crown:`${T} ${x.ptype||''} | مختبر: ${x.lab||'—'} | تكلفة الطبيب ${m(x.costDr)}${x.labCost?` | المختبر: مدفوع ${money(lpOf(x))} ومتبقي ${money(lrOf(x))}`:''}`,clean:`${x.ctype==='تبييض'?(x.wm||'تبييض'):(x.ctype||'تنظيف')} | جلسات: ${(x.cs||[]).length}`,cosm:`${x.cz||''} | ${(x.ca||[]).join('، ')||'—'} | جلسات: ${(x.cx||[]).length}${x.cn2?'/'+x.cn2:''}`}[x.type])}
 /* القوائم */
 function vList(t){
@@ -224,7 +235,7 @@ function rows(t){
  return l.map(x=>`<tr onclick="ev('${x.id}')"><td><b>${esc(x.name)}</b></td><td>${esc(x.age)}</td><td>${esc(x.phone||'—')}</td><td>${x.date}</td><td>${esc(hist(x))}</td><td>${det(x)}</td><td>${esc(tdr(x))}</td><td>${costOf(x)}</td><td>${money(paid(x))}</td><td class="${debt(x)>0?'dg':''}">${money(debt(x))}</td><td><button class="sm" onclick="event.stopPropagation();rxFor('${x.id}')">وصفة</button> ${x.phone?`<button class="sm" onclick="event.stopPropagation();wm('${x.id}')">واتساب</button> `:''}<button class="sm g" onclick="event.stopPropagation();dl('${x.id}')">حذف</button></td></tr>`).join('')||'<tr><td colspan="11" class="em">لا يوجد مرضى بعد. اضغط «إضافة مريض».</td></tr>'}
 function dl(id){ask('حذف المريض؟',()=>{db.recs=db.recs.filter(x=>x.id!==id);save();r()})}
 function nw(t){
- E={id:null,type:t,name:'',age:'',date:today(),h:{},hx:'',teeth:[],dr:db.docs[0],paid:'',rem:'',kind:'قلع عادي',company:'',costDr:'',costPt:'',cost:'',diag:'',lab:'',ptype:'زاركون',phone:'',st:[{a:'',d:''}],disc:'',ctype:'سكيلر وبروفي',wm:'تبييض بالليزر',cs:[],img:{xb:[],xa:[],pb:[],pa:[]},labPhone:'',labCost:'',lp:[],pic:{b:[],a:[]},done:'',nv:'',nt:'',cz:'بوتكس',ca:[],cp:'',cn2:'',cx:[]};
+ E={id:null,type:t,name:'',age:'',date:today(),h:{},hx:'',teeth:[],dr:db.docs[0],paid:'',rem:'',kind:lsOf('ext')[0],company:'',costDr:'',costPt:'',cost:'',diag:'',lab:'',ptype:lsOf('crown')[0],phone:'',st:[{a:'',d:''}],disc:'',ctype:'سكيلر وبروفي',wm:lsOf('wm')[0],cs:[],img:{xb:[],xa:[],pb:[],pa:[]},labPhone:'',labCost:'',lp:[],pic:{b:[],a:[]},done:'',nv:'',nt:'',cz:'بوتكس',ca:[],cp:'',cn2:'',cx:[]};
  if(t==='rct')E.ss=[0,1,2,3].map(()=>({date:today(),note:'',img:[],dr:db.docs[0],paid:'',rem:'',sc:''}));
  stOpen=false;addFor=null;ed();
 }
@@ -284,7 +295,7 @@ const IC=[['xb','أشعة قبل'],['xa','أشعة بعد'],['pb','صورة ال
 function cleanTop(){
  const w=E.ctype==='تبييض',op=(a,v)=>a.map(o=>`<option${v===o?' selected':''}>${o}</option>`).join('');
  return `<label>نوع الخدمة<select onchange="E.ctype=this.value;ed()">${op(['سكيلر وبروفي','تبييض'],E.ctype)}</select></label>`
- +(w?`<label>طريقة التبييض<select onchange="E.wm=this.value">${op(['تبييض بالليزر','تبييض عادي'],E.wm)}</select></label>`:'')
+ +(w?`<label>طريقة التبييض<select onchange="E.wm=this.value">${op(lsSel('wm',E.wm),E.wm)}</select></label>`:'')
  +`<div class="cd"><b>الجلسات</b>${E.cs.map((c,i)=>`<div class="two"><label>الجلسة ${i+1}<input type="date" value="${esc(c.d)}" oninput="E.cs[${i}].d=this.value"></label><label>ما تم إجراؤه<input value="${esc(c.n)}" oninput="E.cs[${i}].n=this.value"></label></div><button class="sm g" onclick="E.cs.splice(${i},1);ed()">حذف الجلسة ${i+1}</button>`).join('')||'<p class="mut">لم تُضف جلسات بعد.</p>'}<div class="row2"><button class="sm" onclick="E.cs.push({d:today(),n:''});ed()">+ جلسة</button></div></div>`
  +`<div class="cd"><b>الأشعة والصور</b>${IC.map(([k,l])=>`<div><p>${l}</p><label class="btn s up">+ إضافة صور<input type="file" accept="image/*" multiple hidden onchange="addCI(this,'${k}')"></label><div class="gr">${E.img[k].map((m,j)=>`<img src="${m}" onclick="rmCI('${k}',${j})">`).join('')}</div>${E.img[k].length?'<p class="mut">اضغط على الصورة لحذفها</p>':''}</div>`).join('')}</div>`;
 }
@@ -299,7 +310,7 @@ function cA(i,on){const a=(CZ[E.cz]||[])[i];if(!a)return;const k=E.ca.indexOf(a)
 function addCI(inp,k){[...inp.files].forEach(f=>{const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);E.img[k].push(c.toDataURL('image/jpeg',.6));ed()};im.src=rd.result};rd.readAsDataURL(f)})}
 const PT=['comp','imp','ortho','crown','cosm'];
 function picBox(){
- if(!PT.includes(E.type))return '';
+ if(!PT.includes(E.type)&&!(isCS(E.type)&&csOf(E.type).pc))return '';
  return `<div class="cd"><b>صور قبل العمل وبعده</b>${[['b','صور قبل العمل'],['a','صور بعد العمل']].map(([k,l])=>`<div><p>${l}</p><label class="btn s up">+ إضافة صور<input type="file" accept="image/*" multiple hidden onchange="addPic(this,'${k}')"></label><div class="gr">${E.pic[k].map((m,j)=>`<img src="${m}" onclick="rmPic('${k}',${j})">`).join('')}</div>${E.pic[k].length?'<p class="mut">اضغط على الصورة لحذفها</p>':''}</div>`).join('')}</div>`;
 }
 function addPic(inp,k){[...inp.files].forEach(f=>{const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);E.pic[k].push(c.toDataURL('image/jpeg',.6));ed()};im.src=rd.result};rd.readAsDataURL(f)})}
@@ -324,6 +335,7 @@ function pm(v){
 function mh(e){if(!e)return;const s=e.nextElementSibling;if(s&&s.tagName==='SMALL'){const v=pm(e.value);s.textContent=v!==''?'= '+money(v)+' د.ع':''}}
 const SV={comp:'حشوة ضوئية',rct:'حشوة جذور',imp:'زراعة أسنان',ortho:'تقويم أسنان'};
 function svc(x){
+ if(isCS(x.type))return csOf(x.type).n.replace(/^مرضى\s*/,'');
  if(x.type==='ext')return x.kind||'قلع';
  if(x.type==='crown')return 'تغليف/جسر ثابت'+(x.ptype?' ('+x.ptype+')':'');
  if(x.type==='clean')return x.ctype==='تبييض'?(x.wm||'تبييض'):'سكيلر وبروفي';
@@ -332,8 +344,8 @@ function svc(x){
 }
 const WKD=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const tfmt=t=>{const [h,m]=String(t||'').split(':').map(Number);if(isNaN(h))return '';return (h%12||12)+':'+String(m||0).padStart(2,'0')+(h<12?' صباحاً':' مساءً')};
-const visMsg=(n,nv,nt)=>'مرحباً '+n+'، نذكّركم بموعدكم القادم في '+cfg().cn+(nv?' يوم '+WKD[new Date(nv+'T12:00:00').getDay()]+' الموافق '+nv:'')+(nt?' الساعة '+tfmt(nt):'')+'. نرجو الحضور في الموعد المحدد، وفي حال الرغبة بتغييره يرجى التواصل على '+cfg().ph+'. نتمنى لكم دوام الصحة.';
-const wtxt=(n,a,d,m,sv)=>'مرحباً '+n+'، تشرفنا بزيارتكم، تنوّرون العيادة بجيتكم. استلمنا منكم مبلغ '+money(a)+' دينار عراقي'+(d?' بتاريخ '+d:'')+(sv?' مقابل '+sv:'')+' لدى '+cfg().cn+'.'+(m>0?' المبلغ المتبقي: '+money(m)+' دينار.':' لا يوجد مبلغ متبقٍّ، شكراً لكم.');
+const visMsg0=(n,nv,nt)=>'مرحباً '+n+'، نذكّركم بموعدكم القادم في '+cfg().cn+(nv?' يوم '+WKD[new Date(nv+'T12:00:00').getDay()]+' الموافق '+nv:'')+(nt?' الساعة '+tfmt(nt):'')+'. نرجو الحضور في الموعد المحدد، وفي حال الرغبة بتغييره يرجى التواصل على '+cfg().ph+'. نتمنى لكم دوام الصحة.';
+const wtxt0=(n,a,d,m,sv)=>'مرحباً '+n+'، تشرفنا بزيارتكم، تنوّرون العيادة بجيتكم. استلمنا منكم مبلغ '+money(a)+' دينار عراقي'+(d?' بتاريخ '+d:'')+(sv?' مقابل '+sv:'')+' لدى '+cfg().cn+'.'+(m>0?' المبلغ المتبقي: '+money(m)+' دينار.':' لا يوجد مبلغ متبقٍّ، شكراً لكم.');
 function wb(id,a,d){const e=$('#'+id);if(!e)return;const ok=!!E.phone&&(+a)>0;e.href=ok?waLink(E.phone,wtxt(E.name,+a,d,debt(E),svc(E))):'#';e.style.opacity=ok?1:.45;e.style.pointerEvents=ok?'auto':'none'}
 function wbAll(){
  {const e=$('#wnv');if(e){const ok=!!E.phone&&!!E.nv;e.href=ok?waLink(E.phone,visMsg(E.name,E.nv,E.nt)):'#';e.style.opacity=ok?1:.45;e.style.pointerEvents=ok?'auto':'none'}}
@@ -351,7 +363,7 @@ function stUp(){
  const d=debt(E),e=$('#rmn');if(e)e.textContent=money(d);
  const w=$('#rw');if(!w)return;
  const ok=!!E.phone&&d>0;
- w.href=E.phone?waLink(E.phone,'مرحباً '+E.name+'، نذكّركم بالمبلغ المتبقي لدى '+cfg().cn+': '+money(d)+'.'):'#';
+ w.href=E.phone?waLink(E.phone,remMsg(E.name,d,svc(E))):'#';
  w.style.opacity=ok?1:.45;w.style.pointerEvents=ok?'auto':'none';
  $('#rwn').textContent=!E.phone?'أضف رقم الهاتف أعلى النموذج لتفعيل الزر':d<=0?'لا يوجد دين متبقٍّ على هذا المريض':'';
 }
@@ -359,11 +371,12 @@ function ed(){
  const t=E.type,sc=$('.pn')?$('.pn').scrollTop:0;
  const inp=(l,k,ty,id,ex)=>ty==='m'?`<label>${l}<input${id?` id="${id}"`:''} type="text" inputmode="text" autocomplete="off" placeholder="مثال: 25000 أو 25 ألف" value="${esc(E[k])}" oninput="E.${k}=pm(this.value);mh(this)${ex?';'+ex:''}"><small class="mut">${E[k]!==''&&E[k]!=null?'= '+money(E[k])+' د.ع':''}</small></label>`:`<label>${l}<input${id?` id="${id}"`:''} type="${ty||'text'}" value="${esc(E[k])}" oninput="E.${k}=this.value${ex?';'+ex:''}"></label>`;
  let h=`<h3>${TL[t]}</h3>`+inp('الاسم الثلاثي','name','','','stUp()')+inp('رقم الهاتف (مثال 07701234567)','phone','tel','','stUp()')+'<div class="two">'+inp('موعد الزيارة القادمة (اختياري)','nv','date','','stUp()')+inp('الساعة','nt','time','','stUp()')+'</div><a class="sm" id="wnv" target="_blank" rel="noopener" href="#">تذكير بالموعد عبر واتساب</a>'+`<div class="two">${inp('العمر','age','number')}${inp('تاريخ الزيارة','date','date')}</div><div class="hs"><b>التاريخ المرضي</b><br>${HX.map(([k,l])=>`<label class="ck"><input type="checkbox"${E.h[k]?' checked':''} onchange="E.h.${k}=this.checked">${l}</label>`).join('')}${inp('أخرى','hx')}</div>`;
- if(t==='ext')h+=`<label>نوع القلع<select onchange="E.kind=this.value">${['قلع عادي','قلع جراحي'].map(o=>`<option${E.kind===o?' selected':''}>${o}</option>`).join('')}</select></label>`;
- if(t==='crown')h+=`<label>نوع التعويض<select onchange="E.ptype=this.value">${['زاركون','سيراميك','ايماكس'].map(o=>`<option${E.ptype===o?' selected':''}>${o}</option>`).join('')}</select></label>`;if(t==='rct')h+=inp('تشخيص السن','diag');
+ if(t==='ext')h+=`<label>نوع القلع<select onchange="E.kind=this.value">${lsSel('ext',E.kind).map(o=>`<option${E.kind===o?' selected':''}>${o}</option>`).join('')}</select></label>`;
+ if(t==='crown')h+=`<label>نوع التعويض<select onchange="E.ptype=this.value">${lsSel('crown',E.ptype).map(o=>`<option${E.ptype===o?' selected':''}>${o}</option>`).join('')}</select></label>`;if(t==='rct')h+=inp('تشخيص السن','diag');
  if(t==='clean')h+=cleanTop();
  if(t==='cosm')h+=cosmTop();
- if(t!=='ortho'&&t!=='clean'&&t!=='cosm')h+=`<b>${{ext:'السن المراد قلعه',comp:'السن المعالج بحشوة ضوئية',rct:'السن المراد له حشوة جذر',imp:'الأسنان المراد تعويضها بالزرعات',crown:'الأسنان المراد تغليفها أو المشمولة بالجسر'}[t]}</b>`+pal();
+ h+=cfBox(t);
+ if(t!=='ortho'&&t!=='clean'&&t!=='cosm'&&(!isCS(t)||csOf(t).th))h+=`<b>${{ext:'السن المراد قلعه',comp:'السن المعالج بحشوة ضوئية',rct:'السن المراد له حشوة جذر',imp:'الأسنان المراد تعويضها بالزرعات',crown:'الأسنان المراد تغليفها أو المشمولة بالجسر'}[t]||'الأسنان المعالجة'}</b>`+pal();
  if(t==='rct')h+=inp('تكلفة العلاج الإجمالية','cost','m','','syR();stUp()')+inp('التخفيض (اختياري)','disc','m','dc0','stUp()')+'<p class="mut" id="scs"></p>'+E.ss.map(sess).join('')+`<button class="btn s" onclick="addSess()">+ إضافة جلسة</button>`;
  else{
   if(isCo(t))h+=inp('اسم الشركة التي تم العمل معها','company','','','labUp()')+labBox();if(t==='crown')h+=inp('اسم المختبر الذي تم العمل عنده','lab','','','labUp()')+labBox();
@@ -402,7 +415,7 @@ function vDebt(){
  const mrow=(k,g,c)=>`<tr${c?' class="tot"':''}><td>${k}</td><td>${g.n??A.length}</td><td>${mr(g.u)}</td>${hl?`<td>${mr(g.lab)}</td>`:''}<td>${mr(g.a)}</td>${OD.map(n=>`<td>${mr(g.o[n]||0)}</td>`).join('')}${HI()?`<td>${mr(g.inv)}</td>`:''}</tr>`;
  return `<h2>ديون المرضى</h2><p class="mut">المبالغ غير المدفوعة عن العمل المنجز فعلاً فقط، وليس المتبقي الكلي من خطة العلاج.</p>
 <div class="sg">${card('إجمالي ديون المرضى',T.u,'t')}${hl?card('تكلفة المختبر/الشركة',T.lab):''}${card('نصيب '+esc(own()),T.a,'a')}${OD.map(n=>card('نصيب '+esc(n),T.o[n]||0)).join('')}${HI()?card('نصيب المستثمر',T.inv,'i'):''}</div>
-<div class="tw"><table><thead><tr><th>المريض</th><th>القسم</th><th>الطبيب</th><th>تاريخ العمل</th><th>المدفوع</th><th>الدين</th><th></th></tr></thead><tbody>${A.map(e=>`<tr><td><b>${esc(e.x.name)}</b></td><td>${TL[e.x.type].replace('مرضى ','')}</td><td>${esc(e.d||own())}</td><td>${e.w||'—'}</td><td>${mr(paid(e.x))}</td><td class="dg">${mr(e.u)}</td><td>${e.x.phone?`<a class="sm" target="_blank" rel="noopener" href="${waLink(e.x.phone,'مرحباً '+e.x.name+'، نذكّركم بالمبلغ المتبقي لدى '+cfg().cn+' عن '+svcOf(e.x)+': '+money(e.u)+' دينار.')}">تذكير واتساب</a>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="em">لا توجد ديون.</td></tr>'}</tbody></table></div>
+<div class="tw"><table><thead><tr><th>المريض</th><th>القسم</th><th>الطبيب</th><th>تاريخ العمل</th><th>المدفوع</th><th>الدين</th><th></th></tr></thead><tbody>${A.map(e=>`<tr><td><b>${esc(e.x.name)}</b></td><td>${TL[e.x.type].replace('مرضى ','')}</td><td>${esc(e.d||own())}</td><td>${e.w||'—'}</td><td>${mr(paid(e.x))}</td><td class="dg">${mr(e.u)}</td><td>${e.x.phone?`<a class="sm" target="_blank" rel="noopener" href="${waLink(e.x.phone,remMsg(e.x.name,e.u,svcOf(e.x)))}">تذكير واتساب</a>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="em">لا توجد ديون.</td></tr>'}</tbody></table></div>
 <h4>الملخص الشهري للديون (حسب شهر العمل)</h4>
 <div class="tw"><table><thead><tr><th>الشهر</th><th>الحالات</th><th>إجمالي الدين</th>${hl?'<th>المختبر/الشركة</th>':''}<th>${esc(own())}</th>${OD.map(n=>`<th>${esc(n)}</th>`).join('')}${HI()?'<th>المستثمر</th>':''}</tr></thead><tbody>${ks.map(k=>mrow(k,mm[k])).join('')||`<tr><td colspan="${5+(hl?1:0)+OD.length}" class="em">لا توجد ديون.</td></tr>`}${ks.length?mrow('الإجمالي',T,1):''}</tbody></table></div>
 <p class="mut">الحصص هي ما سيؤول لكل طرف عند تسديد هذه الديون، بعد خصم تكلفة المختبر أو الشركة.</p>`}
@@ -574,7 +587,7 @@ function arSent(i){db.arch.log[i].sent=!db.arch.log[i].sent;save();r()}
 function vArch(){
  const du=arDue(),cm=today().slice(0,7),log=(db.arch&&db.arch.log)||[],ph=cfg().tg;
  return `<h2>الأرشفة والحفظ السحابي</h2>
-${vGd()}
+${vSy()}${vGd()}
 <div class="cd${du?' rmd':''}"><b>${du?'📦 حان موعد أرشفة شهر '+du:'الأرشفة الشهرية'}</b><p class="mut">يُنشئ ملفاً مضغوطاً (zip) بكل معلومات العيادة وصورها، لحمايتها من الضياع إن تعطل الجهاز. التذكير يظهر في آخر 3 أيام من كل شهر حتى تؤكد الإرسال.</p><label>شهر الأرشيف<input id="arm" type="month" value="${du||cm}"></label><label>رقم تيليجرام الذي تُرسل إليه الأرشفة الشهرية (اختياري)<input type="tel" dir="ltr" value="${esc(ph)}" placeholder="07XXXXXXXXX" onchange="cfgSet('tg',this.value);r()"></label><div class="row2"><button class="btn" onclick="arMake()">📦 إنشاء الأرشيف وإرساله</button>${ph?`<a class="btn s" target="_blank" rel="noopener" href="${tgLink(ph)}">فتح تيليجرام (${esc(ph)})</a>`:'<a class="btn s" target="_blank" rel="noopener" href="https://t.me/">فتح تيليجرام</a>'}</div><p class="mut">الخطوات: اضغط «إنشاء الأرشيف»، فتظهر قائمة المشاركة، اختر تيليجرام ثم محادثتك. وإن لم تظهر القائمة يُحفظ الملف، فافتح تيليجرام وأرفقه يدوياً. بعد الإرسال اضغط «تأكيد الإرسال» في السجل أدناه ليتوقف التذكير.</p></div>
 <h4>سجل الأرشفة</h4><div class="tw"><table><thead><tr><th>الشهر</th><th>تاريخ الإنشاء</th><th>الحالات</th><th>الحالة</th><th></th></tr></thead><tbody>${log.map((q,i)=>`<tr><td>${q.m}</td><td>${q.d}</td><td>${q.n}</td><td>${q.sent?'✓ أُرسل':'لم يُؤكَّد الإرسال'}</td><td><button class="sm" onclick="arSent(${i})">${q.sent?'إلغاء التأكيد':'تأكيد الإرسال'}</button></td></tr>`).join('')||'<tr><td colspan="5" class="em">لم تُنشأ أرشيفات بعد.</td></tr>'}</tbody></table></div>
 <div class="cd"><b>ملاحظات</b><p class="mut">لا يمكن للتطبيق إرسال الملف إلى تيليجرام تلقائياً، فالإرسال يحتاج ضغطة منك. الملف غير مشفّر، فأرسله إلى محادثتك الخاصة أو «الرسائل المحفوظة» ولا تشاركه مع أحد.</p></div>`}
@@ -672,20 +685,13 @@ async function gdFiles(g){
 async function gdPrune(g){for(const x of (await gdFiles(g)).slice(GDK))await gdF(DAPI+'/'+x.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})})}
 function gdNow(){
  const p=gdToken(true);gdSet('جارٍ الاتصال بكوكل…');
- p.then(()=>gdBackup(false)).then(s=>{if(s==='busy')return toast('الحفظ جارٍ الآن…');toast('✓ تم الحفظ في كوكل درايف');r()}).catch(e=>{const m=gdErr(e);gdSet(m);toast(m);gdChk()});
+ p.then(()=>gdBackup(false)).then(s=>{if(s==='busy')return toast('الحفظ جارٍ الآن…');toast('✓ تم الحفظ في كوكل درايف');r();syRun(true)}).catch(e=>{const m=gdErr(e);gdSet(m);toast(m);gdChk()});
 }
 async function gdAuto(){
  const g=db.gd;if(!g||!g.linked||g.auto===false||gdBusy||!navigator.onLine)return gdBan();
  if(!gdHasTok())return gdBan();
  if(g.chk&&Date.now()-g.chk<6*3600e3)return gdBan();
  try{await gdBackup(true)}catch(e){gdSet('لم يتم الحفظ التلقائي: '+gdErr(e))}
-}
-function gdBan(){
- let b=document.getElementById('gdb');const g=db.gd||{};
- const show=g.linked&&g.auto!==false&&!gdBusy&&(!g.last||Date.now()-g.last>24*3600e3)&&!gdHasTok();
- if(!show){if(b)b.remove();return}
- if(!b){b=document.createElement('button');b.id='gdb';b.type='button';b.style.cssText='position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:14px;z-index:50;background:#0E6B73;color:#fff;border:0;border-radius:24px;padding:12px 18px;font:inherit;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25);min-height:44px';b.onclick=()=>gdNow();document.body.appendChild(b)}
- b.textContent='☁️ لم تُحفظ نسخة في كوكل منذ أكثر من يوم، اضغط للحفظ';
 }
 function gdPick(){
  if(gdBusy)return toast('انتظر حتى ينتهي الحفظ الجاري');
@@ -729,7 +735,7 @@ async function gdApply(txt,o,quiet){
  }catch(e){gdBusy=false;const m=gdErr(e);gdSet(m);toast(m)}
 }
 function gdCidSet(v){v=String(v||'').trim();const g=gdSt();if(v&&!/\.apps\.googleusercontent\.com$/.test(v))return toast('المفتاح يجب أن ينتهي بـ .apps.googleusercontent.com');g.cid=v;save();toast(v?'تم حفظ مفتاح الربط':'تم حذف المفتاح');r()}
-function gdOut(){ask('فصل حساب كوكل عن هذا الجهاز؟ (النسخ المحفوظة في درايف تبقى)',()=>{try{gTok&&google.accounts.oauth2.revoke(gTok,()=>{})}catch(e){}gTok=null;gExp=0;try{localStorage.removeItem('ay_gtk')}catch(e){}const g=gdSt();g.linked=false;save();r();toast('تم فصل الحساب')})}
+function gdOut(){ask('فصل حساب كوكل عن هذا الجهاز؟ (النسخ المحفوظة في درايف تبقى)',()=>{try{gTok&&google.accounts.oauth2.revoke(gTok,()=>{})}catch(e){}gTok=null;gExp=0;try{localStorage.removeItem('ay_gtk')}catch(e){}const g=gdSt();g.linked=false;delete g.sig;delete g.chk;syS={};sySave();save();r();toast('تم فصل الحساب')})}
 function gdChk(){
  const el=document.getElementById('gdc');if(!el)return;const g=db.gd||{};let t,c;
  if(gdHasTok()&&cur){t='✓ مربوط بحساب '+cur.email+'، والحفظ يعمل';c='#067647'}
@@ -751,6 +757,123 @@ ${l.length?`<h4>سجل الحفظ السحابي</h4><div class="tw"><table><the
 new MutationObserver(()=>{const el=document.getElementById('gdc');if(el&&!el.dataset.k){el.dataset.k=1;gdChk()}}).observe(document.body,{childList:true,subtree:true});
 setInterval(gdAuto,30*60e3);addEventListener('online',()=>setTimeout(gdAuto,5000));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(gdAuto,3000)});
+/* مزامنة الأجهزة: الأجهزة عبر كوكل درايف (دمج ذكي بدون فقدان بيانات) */
+const SYF='ayadati-sync.json',SYC=['recs','exp','dev','staff'],SYO=['cfg','rt','pm','ds','dsf','tl','ls','wt','cf','lk'];
+let syBusy=false,syT=null,syMsg='',syIn=false,syEd=0,syS={};
+const syK=()=>'ay_sync:'+(cur&&cur.email);
+function syLoad(){try{syS=JSON.parse(localStorage.getItem(syK())||'{}')||{}}catch(e){syS={}}}
+function sySave(){if(!cur)return;try{localStorage.setItem(syK(),JSON.stringify(syS))}catch(e){}}
+const syOn=()=>!(db.gd&&db.gd.sync===false);
+const syDev=()=>{const u=navigator.userAgent;return (/iPad/.test(u)||(/Macintosh/.test(u)&&'ontouchend' in document))?'الآيباد':/Android/.test(u)&&!/Mobile/.test(u)?'التابلت':/Android|iPhone/.test(u)?'الهاتف':'الحاسوب'};
+function syH(v){const s=v===undefined?'u':JSON.stringify(v,(k,x)=>k==='_t'?undefined:x);let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return (b>>>0).toString(36)+'.'+(a>>>0).toString(36)}
+function syDirty(){if(syIn)return;syEd++;if(!syS.dirty){syS.dirty=1;sySave()}clearTimeout(syT);syT=setTimeout(()=>syRun(false),12000)}
+function syTxt(){const g=db.gd||{};if(!g.linked&&!gdHasTok())return '○ اضغط «مزامنة الآن» لتأكيد حساب كوكل';if(syMsg)return syMsg;return syS.t?'✓ آخر مزامنة: '+gdT(syS.t)+(syS.dirty?' (توجد تغييرات بانتظار الإرسال)':''):'لم تتم المزامنة بعد'}
+function sySet(t){syMsg=t;const e=document.getElementById('sym');if(e)e.textContent=syTxt()}
+async function syRef(){const c={};for(const k in db)if(k!=='gd')c[k]=db[k];for(const u of gdImgs(c,new Set()))await gdHash(u);return JSON.parse(JSON.stringify(c,gdRep))}
+function syBase(o){const b={i:{},s:{}};
+ for(const c of SYC){b.i[c]={};(o[c]||[]).forEach(x=>{if(x&&x.id!=null)b.i[c][x.id]=syH(x)})}
+ for(const k in o){if(SYC.includes(k))continue;if(SYO.includes(k)&&o[k]&&typeof o[k]==='object'){for(const j in o[k])b.s[k+'.'+j]=syH(o[k][j])}else b.s[k]=syH(o[k])}
+ return b}
+function syMerge(L,R,B){
+ const out={},first=!B.i;let blocked=false;
+ for(const c of SYC){
+  const bm=B.i?(B.i[c]||{}):null,Lm=new Map(),Rm=new Map();
+  (L[c]||[]).forEach(x=>{if(x&&x.id!=null)Lm.set(x.id,x)});(R[c]||[]).forEach(x=>{if(x&&x.id!=null)Rm.set(x.id,x)});
+  let rd=0,bn=0;if(bm)for(const id in bm){bn++;if(!Rm.has(id)&&Lm.has(id)&&syH(Lm.get(id))===bm[id])rd++}
+  const blk=rd>Math.max(5,bn*.3);if(blk)blocked=true;
+  const ids=[...Lm.keys()];for(const id of Rm.keys())if(!Lm.has(id))ids.push(id);
+  const res=[];
+  for(const id of ids){
+   const l=Lm.get(id),r=Rm.get(id),b=bm?bm[id]:undefined,hl=l?syH(l):undefined,hr=r?syH(r):undefined;
+   const lc=b===undefined?!!l:hl!==b,rc=b===undefined?!!r:hr!==b;let v;
+   if(!rc)v=l;else if(!lc)v=r;else if(hl===hr)v=l;else if(!l||!r)v=l||r;
+   else{const tl=+l._t||0,tr=+r._t||0,big=JSON.stringify(l).length>=JSON.stringify(r).length?l:r;v=first?big:(tl>tr?l:tr>tl?r:big)}
+   if(!v&&blk&&l)v=l;
+   if(v)res.push(v)}
+  out[c]=res}
+ const S=B.s||{},sc=(lv,rv,b)=>{const hl=syH(lv),hr=syH(rv);if(b===undefined)return rv!==undefined?rv:lv;const lc=hl!==b,rc=hr!==b;if(!rc)return lv;if(!lc)return rv;return lv};
+ const keys=new Set([...Object.keys(L),...Object.keys(R)]);for(const k in S)keys.add(SYO.find(o=>k.startsWith(o+'.'))||k);
+ for(const k of keys){if(SYC.includes(k)||k==='gd')continue;
+  if(SYO.includes(k)){const lo=(L[k]&&typeof L[k]==='object')?L[k]:{},ro=(R[k]&&typeof R[k]==='object')?R[k]:{},sk=new Set([...Object.keys(lo),...Object.keys(ro)]);for(const x in S)if(x.startsWith(k+'.'))sk.add(x.slice(k.length+1));
+   const o={};for(const j of sk){const v=sc(lo[j],ro[j],S[k+'.'+j]);if(v!==undefined)o[j]=v}if(Object.keys(o).length||L[k]||R[k])out[k]=o}
+  else{const v=sc(L[k],R[k],S[k]);if(v!==undefined)out[k]=v}}
+ return{out,blocked}}
+async function syFind(g){if(syS.fid&&syS.dir===g.fid)return syS.fid;const f=(await gdList("'"+gdQ(g.fid)+"' in parents and name = '"+SYF+"' and trashed = false"))[0];syS.fid=f?f.id:null;syS.dir=g.fid;sySave();return syS.fid}
+const syMeta=async id=>(await gdF(DAPI+'/'+id+'?fields=id,modifiedTime,trashed')).json();
+async function syWrite(g,id,obj){const b=new Blob([JSON.stringify(obj)],{type:'application/json'});
+ if(id)return (await gdF(UAPI+'/'+id+'?uploadType=media&fields=id,modifiedTime',{method:'PATCH',headers:{'Content-Type':'application/json'},body:b})).json();
+ const fd=new FormData();fd.append('metadata',new Blob([JSON.stringify({name:SYF,parents:[g.fid],mimeType:'application/json'})],{type:'application/json'}));fd.append('file',b);
+ return (await gdF(UAPI+'?uploadType=multipart&fields=id,modifiedTime',{method:'POST',body:fd})).json()}
+async function syOnce(force){
+ let g=gdSt();if(!(g.fid&&g.iid&&g.fok)){syIn=true;try{g=await gdDirs()}finally{syIn=false}}
+ let id=await syFind(g),meta=null;
+ if(id){try{meta=await syMeta(id)}catch(e){if(e&&e.code==='http'&&/^404/.test(e.message||'')){id=null}else throw e}if(meta&&meta.trashed){id=null;meta=null}if(!id){syS.fid=null;sySave()}}
+ const rmt=meta?meta.modifiedTime:null;
+ if(!force&&!syS.dirty&&rmt&&rmt===syS.rv){syS.t=Date.now();sySave();sySet('');return 'same'}
+ const ed0=syEd;sySet('جارٍ المزامنة…');
+ let R=null,rup={},by='';
+ if(id){const j=await (await gdF(DAPI+'/'+id+'?alt=media')).json();if(j&&j.d){R=j.d;rup=j.up||{};by=j.by||''}}
+ const L=await syRef(),B=syS.b||{},now=Date.now();
+ for(const c of SYC){const bm=(B.i&&B.i[c])||{};(L[c]||[]).forEach(x=>{if(x&&x.id!=null&&syH(x)!==bm[x.id]){x._t=now;const y=(db[c]||[]).find(q=>q&&q.id===x.id);if(y)y._t=now}})}
+ let M=L,blocked=false;if(R){const m=syMerge(L,R,B);M=m.out;blocked=m.blocked}
+ for(const h in rup)if(!g.up[h])g.up[h]=rup[h];
+ const loc=new Map();for(const [u,h] of gdHC)loc.set(h,u);
+ const Mj=JSON.stringify(M),H=[...new Set([...Mj.matchAll(/"gd:([0-9a-f]{24})"/g)].map(x=>x[1]))];
+ const need=H.filter(h=>!loc.has(h)&&g.up[h]);let i=0;
+ for(const h of need){i++;sySet('تنزيل الصور من الجهاز الآخر: '+i+' من '+need.length);const b=await (await gdF(DAPI+'/'+g.up[h]+'?alt=media')).blob();let u=await gdURL(b);if(!u.startsWith('data:image/'))u='data:image/jpeg;base64,'+u.slice(u.indexOf(',')+1);loc.set(h,u);gdHC.set(u,h)}
+ if(syEd!==ed0)return 'retry';
+ if(!R||Mj!==JSON.stringify(R)){
+  const ups=H.filter(h=>!g.up[h]&&loc.has(h));i=0;
+  for(const h of ups){i++;sySet('رفع الصور: '+i+' من '+ups.length);const b=gdBlob(loc.get(h)),ex=((b.type.split('/')[1]||'jpg').replace('jpeg','jpg')).replace(/[^a-z0-9]/gi,'');g.up[h]=await gdPut(h+'.'+ex,g.iid,b)}
+  sySet('إرسال التغييرات…');
+  if(id){const m2=await syMeta(id);if(m2.modifiedTime!==rmt)return 'retry'}
+  const w=await syWrite(g,id,{v:1,t:now,by:syDev(),up:g.up,d:M});
+  if(w&&w.id){syS.fid=w.id;syS.dir=g.fid}syS.rv=(w&&w.modifiedTime)||null;
+ }else syS.rv=rmt;
+ if(syEd!==ed0)return 'retry';
+ const got=Mj!==JSON.stringify(L);
+ if(got){
+  const real=JSON.parse(Mj,(k,v)=>typeof v==='string'&&/^gd:[0-9a-f]{24}$/.test(v)?(loc.get(v.slice(3))||''):v),gd=db.gd;
+  for(const k of Object.keys(db))if(k!=='gd'&&!(k in real))delete db[k];
+  Object.assign(db,real);db.gd=gd;
+ }
+ syS.b=syBase(M);syS.dirty=0;syS.t=Date.now();sySave();
+ syIn=true;save();syIn=false;sySet('');
+ if(got){const sh=$('#sh');if(!(sh&&sh.className==='o'))try{r()}catch(e){}toast('🔄 وصلت تحديثات من '+(by&&by!==syDev()?by:'الجهاز الآخر'))}
+ if(blocked)toast('تنبيه: لم تُحذف بعض الحالات تلقائياً للأمان، راجعها يدوياً');
+ return 'ok'}
+async function syRun(force){
+ if(!syOn())return 'off';if(syBusy||gdBusy){if(!force){clearTimeout(syT);syT=setTimeout(()=>syRun(false),15000)}return 'off'}const g=db.gd||{};
+ if(!navigator.onLine)return 'offline';if(!gdHasTok()){gdBan();return 'tok'}
+ if(!force){const sh=$('#sh'),ae=document.activeElement;if((sh&&sh.className==='o')||(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))){clearTimeout(syT);syT=setTimeout(()=>syRun(false),20000);return 'later'}}
+ syBusy=true;let s='err';
+ try{for(let a=0;a<3;a++){s=await syOnce(force);if(s!=='retry')break}if(s==='retry'){syS.dirty=1;sySave();sySet('')}}
+ catch(e){if(e&&e.code==='http'&&/^404/.test(e.message||'')){syS.fid=null;sySave()}sySet('لم تتم المزامنة: '+gdErr(e));s='err'}
+ finally{syBusy=false;gdBan()}
+ return s}
+function syNow(){
+ const p=gdToken(true);sySet('جارٍ الاتصال بكوكل…');
+ p.then(()=>syRun(true)).then(s=>{if(s==='ok'||s==='same'){toast('✓ تمت المزامنة');sySet('')}else if(s==='off')toast(gdBusy?'انتظر حتى ينتهي الحفظ الجاري':syOn()?'المزامنة جارية الآن…':'فعّل المزامنة التلقائية أولاً');else if(s==='offline')toast('لا يوجد اتصال بالإنترنت')}).catch(e=>{const m=gdErr(e);sySet(m);toast(m)});
+}
+function vSy(){const on=syOn();
+ return `<div class="cd"><b>🔄 مزامنة الأجهزة (الهاتف والتابلت وجهاز الاستقبال)</b><p class="mut">أي معلومة تُدخلها على جهاز تظهر على الجهاز الآخر تلقائياً خلال دقيقة تقريباً عند توفر الإنترنت. سجّل الدخول بنفس حساب كوكل على كل الأجهزة.</p>
+<p id="sym" style="font-weight:700;margin:8px 0">${esc(syTxt())}</p>
+<div class="row2"><button class="btn" onclick="syNow()">🔄 مزامنة الآن</button></div>
+<label class="ck"><input type="checkbox"${on?' checked':''} onchange="gdSt().sync=this.checked;save();gdBan();if(this.checked)syRun(true)">مزامنة تلقائية بين الأجهزة</label>
+<p class="mut">هذا الجهاز: ${syDev()}. بدون إنترنت يعمل التطبيق كالمعتاد، وتُرسل التغييرات تلقائياً عند عودة الاتصال.</p></div>`}
+function gdBan(){
+ let b=document.getElementById('gdb');const g=db.gd||{};
+ const sy=g.linked&&syOn()&&navigator.onLine&&!gdHasTok();
+ const show=sy||(g.linked&&g.auto!==false&&!gdBusy&&(!g.last||Date.now()-g.last>24*3600e3)&&!gdHasTok());
+ if(!show){if(b)b.remove();return}
+ if(!b){b=document.createElement('button');b.id='gdb';b.type='button';b.style.cssText='position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:14px;z-index:50;background:#0E6B73;color:#fff;border:0;border-radius:24px;padding:12px 18px;font:inherit;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25);min-height:44px;max-width:calc(100vw - 28px)';document.body.appendChild(b)}
+ b.onclick=sy?()=>{const p=gdToken(true);p.then(()=>syRun(true)).then(()=>gdAuto()).catch(e=>toast(gdErr(e)))}:()=>gdNow();
+ b.textContent=sy?'🔄 اضغط لمزامنة البيانات مع الأجهزة الأخرى':'☁️ لم تُحفظ نسخة في كوكل منذ أكثر من يوم، اضغط للحفظ';
+}
+setInterval(()=>{if(document.visibilityState==='visible')syRun(false)},60e3);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(()=>syRun(false),1500)});
+addEventListener('online',()=>setTimeout(()=>syRun(false),3000));
+
 /* تطوير النظام */
 const CFN=[['cn','اسم العيادة المختصر (يظهر في الرسائل)'],['full','اسم العيادة الكامل (الوصفة المطبوعة والرسائل)'],['dl','أسماء الأطباء في الوصفة المطبوعة'],['ph','رقم الحجز'],['addr','عنوان العيادة (أسفل الوصفة)'],['tg','رقم تيليجرام لإرسال الأرشيف (اختياري)']];
 function cfgSet(k,v){db.cfg=db.cfg||{};db.cfg[k]=v;save();toast('تم الحفظ');uChip()}
@@ -800,14 +923,70 @@ function delDev(id){db.dev=(db.dev||[]).filter(x=>x.id!==id);save();r()}
 function vSys(){
  const c=cfg(),O=db.docs.slice(1);
  return `<h2>تطوير النظام</h2>
+${vLk()}
 <div class="cd"><b>التحديثات</b><p>الإصدار الحالي: <b>${APPV}</b></p><p class="mut">يطوّر صانع البرنامج التطبيق باستمرار. عند صدور تحديث يظهر زر «يوجد تحديث جديد»، والتحديث لا يمسّ بياناتك ومرضاك.</p><button class="btn s" onclick="upChk(1)">التحقق من وجود تحديث</button><p class="mut" id="upm"></p><h4>ما الجديد في هذا الإصدار</h4><ul>${CHG.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div class="cd"><b>سلامة المعلومات</b><p class="mut">بيانات المرضى والحسابات محفوظة بشكل منفصل عن البرنامج نفسه، فأي تحديث أو تعديل على البرنامج لا يمسّها. ومع ذلك احفظ نسخة احتياطية قبل أي تطوير كبير (في الأسفل).</p></div>
 <div class="cd"><b>معلومات العيادة</b>${CFN.map(([k,l])=>`<label>${l}<input value="${esc(c[k])}" onchange="cfgSet('${k}',this.value)"></label>`).join('')}<p class="mut">تظهر في رسائل واتساب وفي ورقة الوصفة.</p><h4>شكل ورقة الوصفة</h4><p class="mut">اختر قالباً جاهزاً وغيّر ألوانه وخطه وشعاره، أو ارفع صورة ورقتك المطبوعة وحدّد أماكن الحقول عليها.</p><button class="btn s" onclick="rxDesign()">🎨 تصميم شكل الوصفة</button></div>
 <div class="cd"><b>صاحب العيادة</b><label>اسمك<input value="${esc(own())}" onchange="renDoc(0,this.value)"></label><p class="mut">تغيير أي اسم يُحدَّث تلقائياً في كل الحالات السابقة.</p></div>
 ${docPay()}
-<div class="cd"><b>قاعدة الأدوية</b><p class="mut">أضف دواءً جديداً ليظهر في الوصفة. حدّد الحالات التي يُمنع معها.</p><label>اسم الدواء<input id="dn" dir="ltr"></label><label>الجرعة<textarea id="dd" rows="2"></textarea></label><label>المجموعة<select id="dg">${GP.map((g,i)=>`<option value="${i}">${g}</option>`).join('')}</select></label><div class="hs"><b>يُمنع مع:</b><br>${CD.map(([k,l])=>`<label class="ck"><input type="checkbox" id="db_${k}">${l}</label>`).join('')}</div><button class="btn" onclick="addDrug()">إضافة الدواء</button>${(db.drx||[]).map((d,k)=>`<div class="cd"><div class="row"><div><b dir="ltr">${esc(d[1])}</b><p class="mut">${esc(d[2])}</p></div><button class="sm g" onclick="delDrug(${k})">حذف</button></div></div>`).join('')}</div>
+${vCust()}<div class="cd"><b>قاعدة الأدوية</b><p class="mut">أضف دواءً جديداً ليظهر في الوصفة. حدّد الحالات التي يُمنع معها.</p><label>اسم الدواء<input id="dn" dir="ltr"></label><label>الجرعة<textarea id="dd" rows="2"></textarea></label><label>المجموعة<select id="dg">${GP.map((g,i)=>`<option value="${i}">${g}</option>`).join('')}</select></label><div class="hs"><b>يُمنع مع:</b><br>${CD.map(([k,l])=>`<label class="ck"><input type="checkbox" id="db_${k}">${l}</label>`).join('')}</div><button class="btn" onclick="addDrug()">إضافة الدواء</button>${(db.drx||[]).map((d,k)=>`<div class="cd"><div class="row"><div><b dir="ltr">${esc(d[1])}</b><p class="mut">${esc(d[2])}</p></div><button class="sm g" onclick="delDrug(${k})">حذف</button></div></div>`).join('')}</div>
 <div class="cd"><b>نسخة احتياطية</b><p class="mut">احفظ ملفاً بكل بيانات العيادة، واستعده عند الحاجة أو على جهاز آخر. لا يتضمن الملف رمز الدخول.</p><div class="row2"><button class="btn" onclick="bkExp()">حفظ نسخة احتياطية</button><label class="btn s up">استعادة من ملف<input type="file" accept=".json,.zip,application/json,application/zip" hidden onchange="bkImp(this)"></label></div></div>
 `}
 /* تقرير المستثمر */
+/* التخصيص من داخل البرنامج: الأقسام، الحقول الإضافية، القوائم، نصوص الرسائل */
+const isCS=t=>typeof t==='string'&&t.startsWith('x_');
+const csOf=t=>(db.cs||[]).find(s=>s.id===t)||{id:t,n:t};
+const TL0=Object.assign({},TL),TB=['ext','comp','rct','imp','ortho','crown','clean','cosm'];
+function tlBuild(){const L=db.tl||{};for(const k in TL)delete TL[k];TB.forEach(k=>TL[k]=(L[k]||'').trim()||TL0[k]);(db.cs||[]).forEach(s=>TL[s.id]=s.n);for(const k in TL0)if(!TB.includes(k))TL[k]=TL0[k]}
+const LS0={ext:['قلع عادي','قلع جراحي'],crown:['زاركون','سيراميك','ايماكس'],wm:['تبييض بالليزر','تبييض عادي']};
+const LSN={ext:'أنواع القلع',crown:'أنواع التغليف (التعويض)',wm:'طرق التبييض'};
+const lsOf=k=>{const a=(db.ls&&db.ls[k])||[];return a.length?a:LS0[k]};
+const lsSel=(k,v)=>{const a=lsOf(k);return v&&!a.includes(v)?[v].concat(a):a};
+/* الحقول الإضافية */
+const CFK=[['t','نص'],['l','نص طويل'],['n','رقم'],['m','مبلغ (دينار)'],['d','تاريخ'],['s','قائمة اختيار']];
+const cfOf=t=>((db.cf||{})[t]||[]);
+function cfBox(t){
+ const F=cfOf(t);if(!F.length)return '';E.cfv=E.cfv||{};
+ return '<div class="cd"><b>معلومات إضافية</b>'+F.map(f=>{const v=E.cfv[f.id]??'',k=`E.cfv['${f.id}']`;
+  if(f.k==='s'){const o=(f.o||[]).slice();if(v&&!o.includes(v))o.unshift(v);return `<label>${esc(f.l)}<select onchange="${k}=this.value"><option value="">—</option>${o.map(q=>`<option${q===v?' selected':''}>${esc(q)}</option>`).join('')}</select></label>`}
+  if(f.k==='m')return `<label>${esc(f.l)}<input type="text" inputmode="text" autocomplete="off" placeholder="مثال: 25000 أو 25 ألف" value="${esc(v)}" oninput="${k}=pm(this.value);mh(this)"><small class="mut">${v!==''?'= '+money(v)+' د.ع':''}</small></label>`;
+  if(f.k==='l')return `<label>${esc(f.l)}<textarea rows="2" oninput="${k}=this.value">${esc(v)}</textarea></label>`;
+  return `<label>${esc(f.l)}<input type="${f.k==='n'?'number':f.k==='d'?'date':'text'}" value="${esc(v)}" oninput="${k}=this.value"></label>`}).join('')+'</div>'}
+function cfTxt(x){const v=x.cfv||{};return cfOf(x.type).filter(f=>v[f.id]!=null&&v[f.id]!=='').map(f=>f.l+': '+(f.k==='m'?money(v[f.id]):v[f.id])).join(' | ')}
+function det(x){let s=isCS(x.type)?esc((x.teeth||[]).join(' ')):det0(x);const f=cfTxt(x);return s+(f?(s.trim()?' | ':'')+esc(f):'')}
+/* نصوص رسائل واتساب */
+const WT=[['vis','تذكير بالموعد','{الاسم} {العيادة} {اليوم} {الموعد} {الساعة} {رقم_العيادة}'],['pay','إشعار استلام مبلغ','{الاسم} {المبلغ} {التاريخ} {الخدمة} {المتبقي} {العيادة}'],['rem','تذكير بالمبلغ المتبقي','{الاسم} {المبلغ} {الخدمة} {العيادة} {رقم_العيادة}'],['gen','رسالة عامة','{الاسم} {العيادة} {اسم_العيادة_الكامل} {رقم_العيادة}']];
+function tpl(k,v){const t=((db.wt||{})[k]||'').trim();if(!t)return '';v=Object.assign({'العيادة':cfg().cn,'اسم_العيادة_الكامل':cfg().full,'رقم_العيادة':cfg().ph},v);return t.replace(/\{([^{}]+)\}/g,(m,n)=>v[n.trim()]!=null?String(v[n.trim()]):'')}
+const visMsg=(n,nv,nt)=>tpl('vis',{'الاسم':n,'اليوم':nv?WKD[new Date(nv+'T12:00:00').getDay()]:'','الموعد':nv||'','الساعة':nt?tfmt(nt):''})||visMsg0(n,nv,nt);
+const wtxt=(n,a,d,m,sv)=>tpl('pay',{'الاسم':n,'المبلغ':money(a),'التاريخ':d||'','الخدمة':sv||'','المتبقي':m>0?money(m):'0'})||wtxt0(n,a,d,m,sv);
+const remMsg=(n,a,sv)=>tpl('rem',{'الاسم':n,'المبلغ':money(a),'الخدمة':sv||''})||('مرحباً '+n+'، نذكّركم بالمبلغ المتبقي لدى '+cfg().cn+(sv?' عن '+sv:'')+': '+money(a)+' دينار.');
+const genMsg=n=>tpl('gen',{'الاسم':n})||('مرحباً '+n+'، معكم '+cfg().full+'. ');
+const WTD={vis:()=>visMsg0('{الاسم}','',''),pay:()=>wtxt0('{الاسم}',25000,'{التاريخ}',0,'{الخدمة}'),rem:()=>'مرحباً {الاسم}، نذكّركم بالمبلغ المتبقي لدى {العيادة} عن {الخدمة}: {المبلغ} دينار.',gen:()=>'مرحباً {الاسم}، معكم {اسم_العيادة_الكامل}. '};
+/* واجهة التخصيص في «تعديل وتطوير النظام» */
+let cfT='ext';
+function csAdd(){const n=$('#csn').value.trim();if(!n)return toast('اكتب اسم القسم');if(Object.values(TL).includes(n))return toast('يوجد قسم بهذا الاسم');db.cs=db.cs||[];const id='x_'+uid();db.cs.push({id,n,th:$('#csth').checked,pc:$('#cspc').checked});cfT=id;save();r();toast('أُضيف القسم «'+n+'» إلى الشريط العلوي')}
+function csSet(id,k,v){const s=(db.cs||[]).find(q=>q.id===id);if(!s)return;if(k==='n'){v=String(v).trim();if(!v)return r()}s[k]=v;save();r()}
+function csDel(id){const n=db.recs.filter(x=>x.type===id).length;if(n)return toast('لا يمكن حذف القسم، فيه '+n+' حالة. احذف الحالات أولاً');ask('حذف القسم «'+esc(csOf(id).n)+'»؟',()=>{db.cs=db.cs.filter(q=>q.id!==id);if(db.cf)delete db.cf[id];if(tab===id)tab='ext';cfT='ext';save();r()})}
+function tlSet(k,v){db.tl=db.tl||{};v=String(v).trim();if(!v||v===TL0[k])delete db.tl[k];else db.tl[k]=v;save();r();toast('تم تغيير اسم القسم')}
+function cfAdd(){const l=$('#cfl').value.trim(),k=$('#cfk').value,o=$('#cfo').value.split(/\n|،|,/).map(s=>s.trim()).filter(Boolean);if(!l)return toast('اكتب اسم الحقل');if(k==='s'&&!o.length)return toast('اكتب خيارات القائمة');db.cf=db.cf||{};(db.cf[cfT]=db.cf[cfT]||[]).push({id:uid(),l,k,o:k==='s'?o:[]});save();r();toast('أُضيف الحقل «'+l+'»')}
+function cfDel(i){const f=cfOf(cfT)[i];if(!f)return;ask('حذف الحقل «'+esc(f.l)+'»؟ القيم المكتوبة سابقاً تختفي من العرض.',()=>{db.cf[cfT].splice(i,1);save();r()})}
+function cfMv(i,d){const a=cfOf(cfT),j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();r()}
+function cfOpt(i,v){const f=cfOf(cfT)[i];if(!f)return;f.o=v.split(/\n|،|,/).map(s=>s.trim()).filter(Boolean);save();toast('تم الحفظ')}
+function lsSet(k,v){db.ls=db.ls||{};const a=v.split('\n').map(s=>s.trim()).filter(Boolean);if(a.length)db.ls[k]=a;else delete db.ls[k];save();r();toast('تم حفظ القائمة')}
+function wtSet(k,v){db.wt=db.wt||{};v=String(v);if(v.trim())db.wt[k]=v;else delete db.wt[k];save();toast('تم حفظ نص الرسالة')}
+function wtReset(k){if(db.wt)delete db.wt[k];save();r();toast('أُعيد النص الأصلي')}
+function vCust(){
+ const C=db.cs||[],all=TB.concat(C.map(s=>s.id)),F=cfOf(cfT);if(!all.includes(cfT))cfT='ext';
+ return `<div class="cd"><b>🧩 الأقسام</b><p class="mut">غيّر أسماء الأقسام، أو أضف قسماً جديداً لأي علاج (مثل أطقم الأسنان أو علاج اللثة). القسم الجديد فيه: الاسم والهاتف والتاريخ المرضي والطبيب المعالج والتكلفة والمدفوع والمتبقي والتسديدات، ويدخل في الدخل اليومي والديون والملخص الشهري تلقائياً.</p>
+${TB.map(k=>`<label>اسم قسم «${esc(TL0[k].replace('مرضى ',''))}»<input value="${esc(TL[k])}" onchange="tlSet('${k}',this.value)"></label>`).join('')}
+${C.map(s=>`<div class="cd"><label>اسم القسم المُضاف<input value="${esc(s.n)}" onchange="csSet('${s.id}','n',this.value)"></label><label class="ck"><input type="checkbox"${s.th?' checked':''} onchange="csSet('${s.id}','th',this.checked)">مخطط الأسنان</label><label class="ck"><input type="checkbox"${s.pc?' checked':''} onchange="csSet('${s.id}','pc',this.checked)">صور قبل العمل وبعده</label><div class="row2"><button class="sm g" onclick="csDel('${s.id}')">حذف القسم</button></div></div>`).join('')}
+<div class="cd"><b>+ قسم جديد</b><label>اسم القسم<input id="csn" placeholder="مثال: مرضى أطقم الأسنان"></label><label class="ck"><input type="checkbox" id="csth" checked>مخطط الأسنان</label><label class="ck"><input type="checkbox" id="cspc">صور قبل العمل وبعده</label><div class="row2"><button class="btn" onclick="csAdd()">إضافة القسم</button></div></div></div>
+<div class="cd"><b>➕ حقول إضافية في نموذج المريض</b><p class="mut">أضف أي معلومة تريد تسجيلها في قسم معيّن (مثل: لون السن، رقم الزرعة، اسم الفني). تظهر في نموذج المريض وفي عمود التفاصيل.</p>
+<label>القسم<select onchange="cfT=this.value;r()">${all.map(k=>`<option value="${k}"${k===cfT?' selected':''}>${esc(TL[k])}</option>`).join('')}</select></label>
+${F.map((f,i)=>`<div class="cd"><div class="row"><div><b>${esc(f.l)}</b> <small class="mut">(${(CFK.find(q=>q[0]===f.k)||['',''])[1]})</small></div><div><button class="sm" onclick="cfMv(${i},-1)">▲</button> <button class="sm" onclick="cfMv(${i},1)">▼</button> <button class="sm g" onclick="cfDel(${i})">حذف</button></div></div>${f.k==='s'?`<label>الخيارات (كل خيار في سطر)<textarea rows="3" onchange="cfOpt(${i},this.value)">${esc((f.o||[]).join('\n'))}</textarea></label>`:''}</div>`).join('')||'<p class="em">لا توجد حقول إضافية في هذا القسم.</p>'}
+<div class="two"><label>اسم الحقل<input id="cfl" placeholder="مثال: لون السن"></label><label>نوعه<select id="cfk" onchange="$('#cfob').style.display=this.value==='s'?'':'none'">${CFK.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label></div>
+<label id="cfob" style="display:none">خيارات القائمة (كل خيار في سطر)<textarea id="cfo" rows="3"></textarea></label><div class="row2"><button class="btn" onclick="cfAdd()">إضافة الحقل</button></div></div>
+<div class="cd"><b>📋 القوائم المنسدلة</b><p class="mut">اكتب كل خيار في سطر. الخيار الأول يكون الافتراضي للمريض الجديد.</p>${Object.keys(LS0).map(k=>`<label>${LSN[k]}<textarea rows="3" onchange="lsSet('${k}',this.value)">${esc(lsOf(k).join('\n'))}</textarea></label>`).join('')}</div>
+<div class="cd"><b>💬 نصوص رسائل واتساب</b><p class="mut">اكتب الرسالة كما تريد. الكلمات بين الأقواس { } تُستبدل تلقائياً بمعلومات المريض. اترك المربع فارغاً لاستعمال النص الأصلي.</p>${WT.map(([k,l,h])=>`<label>${l}<textarea rows="4" placeholder="${esc(WTD[k]())}" onchange="wtSet('${k}',this.value)">${esc((db.wt||{})[k]||'')}</textarea></label><small class="mut">المتاح: ${h}</small>${(db.wt||{})[k]?` <button class="sm" onclick="wtReset('${k}')">النص الأصلي</button>`:''}`).join('<br><br>')}</div>`}
 function rpBuild(names){
  const m=mo,L=evs().filter(e=>e.d.slice(0,7)===m),t=mSum(L,m),ser=mSer(),ip=db.inv??0;
  const days={};L.forEach(e=>{const rt=e.r==null?1:e.r,q=split(e.a*rt,e.dr),g=days[e.d]=days[e.d]||{n:0,t:0,l:0,i:0};g.n++;g.t+=e.a;g.l+=e.a*(1-rt);g.i+=q.inv});
@@ -913,8 +1092,8 @@ function vSet(){const x=db.recs.find(r=>r.id===WM.id);if(!x)return;x.nv=$('#wvd'
 function wset(t){$('#wt').value=t;$('#wl').href=waLink(WM.p,t)}
 function wm(id){
  const x=db.recs.find(r=>r.id===id);if(!x)return;
- const d=debt(x),base='مرحباً '+x.name+'، معكم '+cfg().full+'. ';
- WM={p:x.phone,base,id:x.id,rem:'مرحباً '+x.name+'، نذكّركم بالمبلغ المتبقي لدى '+cfg().cn+': '+money(d)+'.'};
+ const d=debt(x),base=genMsg(x.name);
+ WM={p:x.phone,base,id:x.id,rem:remMsg(x.name,d,svc(x))};
  sheet(`<h3>رسالة واتساب إلى ${esc(x.name)}</h3><div class="row2"><button class="sm" onclick="wset(WM.base)">رسالة عامة</button><button class="sm" onclick="wsetV()">تذكير بموعد</button>${d>0?'<button class="sm" onclick="wset(WM.rem)">تذكير بالمتبقي</button>':''}</div><div class="two"><label>تاريخ الموعد<input type="date" id="wvd" value="${x.nv||''}" oninput="vSet()"></label><label>الساعة<input type="time" id="wvt" value="${x.nt||''}" oninput="vSet()"></label></div><label>نص الرسالة<textarea id="wt" rows="4" oninput="$('#wl').href=waLink(WM.p,this.value)">${esc(base)}</textarea></label><a class="btn" id="wl" target="_blank" rel="noopener" href="${waLink(x.phone,base)}">فتح واتساب</a>`);
 }
 function rxu(){$('#rxl').innerHTML=rxl();pp()}
@@ -1029,12 +1208,12 @@ async function afterToken(){
 const hasData=()=>db.recs.length||db.exp.length||(db.cfg&&db.cfg.cn);
 async function enterUser(chk){
  if(!chk&&!(await licGate()))return;
- K='ay:'+cur.email;
+ K='ay:'+cur.email;syLoad();
  db=JSON.parse(JSON.stringify(DB0));let loaded=false;
  try{if(window.indexedDB){const v=await idbGet();useIDB=true;if(v){db=Object.assign(db,JSON.parse(v));loaded=true}}}catch(e){useIDB=false}
  if(!useIDB){try{const s=localStorage.getItem(K);if(s){db=Object.assign(db,JSON.parse(s));loaded=true}}catch(e){}}
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
- if(loaded&&db.setup){gdSt().linked=true;authOff();tab='ext';r();setTimeout(gdAuto,15000);setTimeout(gdNewer,6000);return}
+ if(loaded&&db.setup){gdSt().linked=true;authOff();tab='ext';r();setTimeout(gdAuto,15000);setTimeout(()=>syOn()?syRun(false):gdNewer(),4000);return}
  await firstRun();
 }
 async function firstRun(){
@@ -1048,7 +1227,7 @@ async function firstRun(){
     const fr=document.getElementById('fr');if(fr)fr.textContent='وُجدت بياناتك، جارٍ تنزيلها…';
     const ab=await (await gdF(DAPI+'/'+L[0].id+'?alt=media')).arrayBuffer();
     const z=await JSZip.loadAsync(ab),txt=await z.file('clinic-data.json').async('string'),o=JSON.parse(txt);
-    if(o&&Array.isArray(o.recs)){gdSt().fid=f.id;gdLastId=L[0].id;await gdApply(txt,o,true);db.setup=true;db.gd.linked=true;db.gd.lastId=L[0].id;save();authOff();tab='ext';r();toast('✓ تم تنزيل بياناتك من Google Drive');setTimeout(gdAuto,15000);return}
+    if(o&&Array.isArray(o.recs)){gdSt().fid=f.id;gdLastId=L[0].id;await gdApply(txt,o,true);db.setup=true;db.gd.linked=true;db.gd.lastId=L[0].id;save();authOff();tab='ext';r();toast('✓ تم تنزيل بياناتك من Google Drive');setTimeout(gdAuto,15000);setTimeout(()=>syRun(false),3000);return}
    }}
   vSetup();
  }catch(e){
@@ -1064,7 +1243,7 @@ function vSetup(){
 <label>رقم الحجز (يظهر في الوصفة والرسائل)<input id="s_ph" type="tel" dir="ltr" placeholder="07XXXXXXXXX"></label>
 <label>عنوان العيادة (اختياري، يظهر أسفل الوصفة)<input id="s_ad"></label>
 <div class="cd"><b>أطباء آخرون يعملون معك (اختياري)</b><p class="mut">لكل طبيب نظام أجر: نسبة من الحالات التي يعالجها، أو راتب شهري ثابت. يمكنك تغييره لاحقاً بزر.</p><div id="s_dl"></div><label>اسم الطبيب<input id="s_on"></label><div class="two"><label>نظام الأجر<select id="s_om" onchange="$('#s_or').value=this.value==='pct'?'30':'';$('#s_ol').firstChild.textContent=this.value==='pct'?'النسبة %':'الراتب الشهري (د.ع)'"><option value="pct">نسبة من حالاته</option><option value="sal">راتب شهري</option></select></label><label id="s_ol">النسبة %<input id="s_or" value="30" inputmode="text"></label></div><button class="sm" type="button" onclick="sAddDoc()">+ إضافة طبيب</button></div>
-<div class="cd"><b>رمز المدير</b><p class="mut">يقفل الأقسام المالية (الديون، المصاريف، الدخل، الملخص الشهري، تطوير النظام، الأرشفة) عن غيرك، مثل موظف الاستقبال.</p><label>الرمز (6 خانات على الأقل)<input id="s_p1" type="password" autocomplete="new-password"></label><label>تأكيد الرمز<input id="s_p2" type="password" autocomplete="new-password"></label></div>
+<div class="cd"><b>🔐 قفل الأقسام المالية (اختياري)</b><p class="mut">يقفل الديون والمصاريف والدخل والملخص الشهري وتطوير النظام والأرشفة برمز تعرفه أنت فقط، ليستخدم موظف الاستقبال باقي البرنامج. يمكنك تشغيله أو إيقافه وتغيير الرمز لاحقاً.</p><label class="ck"><input type="checkbox" id="s_lk" onchange="$('#s_lkb').style.display=this.checked?'':'none'">تشغيل القفل برمز</label><div id="s_lkb" style="display:none"><label>الرمز (4 خانات على الأقل)${PWI('s_p1')}</label><label>تأكيد الرمز${PWI('s_p2')}</label></div></div>
 <p class="dg" id="s_e"></p><button class="btn" onclick="sSave()">بدء استخدام التطبيق</button><button class="lnk" onclick="signOut(true)">تسجيل الخروج</button></div>`);
  sDocs();
 }
@@ -1077,17 +1256,18 @@ async function sSave(){
  if(!cn)return e.textContent='اكتب اسم العيادة';
  if(!dn)return e.textContent='اكتب اسمك';
  if(SD.some(d=>d.n===dn))return e.textContent='اسمك مكرر في قائمة الأطباء الآخرين';
- if(p1.length<6)return e.textContent='الرمز قصير (6 خانات على الأقل)';
- if(p1!==p2)return e.textContent='تأكيد الرمز غير مطابق';
+ const lk=$('#s_lk').checked;
+ if(lk&&p1.length<4)return e.textContent='رمز القفل قصير (4 خانات على الأقل)';
+ if(lk&&p1!==p2)return e.textContent='تأكيد الرمز غير مطابق';
  db.cfg=Object.assign({},db.cfg||{},{cn,full:cn,dl:dn,ph:v('#s_ph'),addr:v('#s_ad'),tg:''});
  db.docs=[dn].concat(SD.map(d=>d.n));db.rt={};db.pm={};db.ds={};db.dsf={};SD.forEach(d=>{db.rt[d.n]=d.r;db.pm[d.n]=d.m;if(d.m==='sal'){db.ds[d.n]=d.s;db.dsf[d.n]=today().slice(0,7)}});db.inv=0;
- db.ph=await sha(p1);db.setup=true;gdSt().linked=true;save();
- authOff();tab='ext';r();toast('أهلاً بك في عيادتي');
+ if(lk){db.ph=await sha2(p1);db.lk={on:true}}else{delete db.ph;db.lk={on:false}}db.setup=true;gdSt().linked=true;save();
+ authOff();tab='ext';r();toast('أهلاً بك في عيادتي');setTimeout(()=>syRun(false),5000);
  if(gdHasTok())setTimeout(()=>gdBackup(false).catch(()=>{}),4000);
 }
 function userMenu(){
  sheet(`<h3>${esc(cur.name)}</h3><p class="mut" dir="ltr" style="text-align:right">${esc(cur.email)}</p><p class="mut">${esc(gdLast())}</p>
-<button class="btn" onclick="closeSheet();go('arch')">☁️ الحفظ في Google Drive</button>${licLine()}${lic&&lic.admin?'<button class="btn" onclick="owOpen()">👑 لوحة المالك (حسابات الأطباء والأكواد)</button>':''}${licDemo()?`<button class="btn s" onclick="closeSheet();vLic({why:'trial_end',wa:'07700000000'},null,1)">معاينة شاشة القفل</button>`:''}
+<button class="btn" onclick="closeSheet();go('arch')">☁️ الحفظ في Google Drive</button><button class="btn s" onclick="pwForgot()">🔐 ${lkOn()?'تعيين رمز قفل جديد (بدون الرمز القديم)':'قفل الأقسام برمز'}</button>${licLine()}${lic&&lic.admin?'<button class="btn" onclick="owOpen()">👑 لوحة المالك (حسابات الأطباء والأكواد)</button>':''}${licDemo()?`<button class="btn s" onclick="closeSheet();vLic({why:'trial_end',wa:'07700000000'},null,1)">معاينة شاشة القفل</button>`:''}
 <button class="btn s" onclick="signOutAsk()">تسجيل الخروج</button>`)}
 async function signOutAsk(){
  let safe=false;try{const c=Object.assign({},db);delete c.ph;const S=[...gdImgs(Object.assign({},c,{gd:null}),new Set())];for(const u of S)await gdHash(u);safe=(await gdSha(JSON.stringify(Object.assign({},c,{gd:null}),gdRep),16))===(db.gd&&db.gd.sig)}catch(e){}
@@ -1101,15 +1281,27 @@ async function signOut(wipe){
  if(wipe&&cur){try{const d=await idb();await new Promise(res=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').delete(K);t.oncomplete=res;t.onerror=res})}catch(e){}try{localStorage.removeItem(K)}catch(e){}}
  try{gTok&&google.accounts.oauth2.revoke(gTok,()=>{})}catch(e){}
  gTok=null;gExp=0;gWho=null;try{localStorage.removeItem('ay_gtk');localStorage.removeItem('ay_user')}catch(e){}
- cur=null;lic=null;ovlOff();db=JSON.parse(JSON.stringify(DB0));adm=false;vLogin();
+ cur=null;lic=null;syS={};ovlOff();db=JSON.parse(JSON.stringify(DB0));adm=false;vLogin();
 }
 function uChip(){const u=$('#usr');if(!u||!cur)return;u.innerHTML=`<button class="uc" onclick="userMenu()" aria-label="الحساب">${cur.pic?`<img src="${esc(cur.pic)}" alt="" referrerpolicy="no-referrer">`:`<i>${esc((cur.name||'?').trim().charAt(0))}</i>`}</button>`;const h=$('#hcn');if(h)h.textContent=cfg().cn}
 /* إعادة تعيين رمز المدير بالتحقق من حساب كوكل */
 function pwForgot(){
- const p=gdToken(true);toast('أكّد حسابك في كوكل…');
- p.then(()=>gdWho()).then(()=>{sheet('<h3>رمز جديد للمدير</h3><p class="mut">تم التحقق من حسابك ('+esc(cur.email)+').</p><label>الرمز الجديد (6 خانات على الأقل)<input id="fp1" type="password" autocomplete="new-password"></label><label>تأكيد الرمز<input id="fp2" type="password" autocomplete="new-password"></label><p class="dg" id="fpe"></p><button class="btn" onclick="pwReset()">حفظ</button>')}).catch(e=>toast(gdErr(e)));
+ closeSheet();toast('اختر حسابك في نافذة كوكل للتأكيد…');
+ const old=gTok,oe=gExp;gTok=null;gExp=0;
+ gdToken(true,'select_account').then(()=>gdWho()).then(()=>{sheet('<h3>رمز قفل جديد</h3><p class="mut">✓ تم التأكد من حسابك ('+esc(cur.email)+'). لا تحتاج الرمز القديم.</p><label>الرمز الجديد (4 خانات على الأقل)'+PWI('fp1')+'</label><label>تأكيد الرمز'+PWI('fp2')+'</label><p class="dg" id="fpe"></p><button class="btn" onclick="pwReset()">حفظ الرمز الجديد</button><button class="btn s" onclick="pwOffG()">إيقاف القفل بدلاً من ذلك</button><button class="btn s" onclick="closeSheet()">إلغاء</button>')}).catch(e=>{if(!gTok&&old&&oe>Date.now()){gTok=old;gExp=oe}toast(gdErr(e))});
 }
-async function pwReset(){const a=$('#fp1').value,b=$('#fp2').value,e=$('#fpe');if(a.length<6)return e.textContent='الرمز قصير';if(a!==b)return e.textContent='التأكيد غير مطابق';db.ph=await sha(a);save();closeSheet();adm=true;idle();r();toast('تم تعيين الرمز الجديد')}
+async function pwReset(){const a=$('#fp1').value,b=$('#fp2').value,e=$('#fpe');if(a.length<4)return e.textContent='الرمز قصير (4 خانات على الأقل)';if(a!==b)return e.textContent='التأكيد غير مطابق';db.ph=await sha2(a);lkCfg().on=true;save();closeSheet();adm=true;idle();r();toast('✓ تم تعيين الرمز الجديد')}
+function pwOffG(){lkCfg().on=false;save();closeSheet();adm=true;r();toast('تم إيقاف قفل الأقسام')}
+function lkOff(){ask('إيقاف قفل الأقسام؟ ستُفتح كل الأقسام لأي شخص يستخدم البرنامج على أجهزتك.',()=>{lkCfg().on=false;save();adm=true;r();toast('تم إيقاف القفل')})}
+function lkUse(){if(!db.ph||db.ph===PH)return pwBox();lkCfg().on=true;save();adm=true;idle();r();toast('✓ تم تشغيل القفل بالرمز المحفوظ')}
+function lkSec(k,v){const c=lkCfg();let a=lkSecs().slice();if(v&&!a.includes(k))a.push(k);if(!v)a=a.filter(x=>x!==k);c.s=a;save();toast('تم الحفظ')}
+function lkT2(v){lkCfg().t=+v;save();idle();toast('تم الحفظ')}
+function vLk(){const on=lkOn(),S=lkSecs(),M=lkMin();
+ return `<div class="cd"><b>🔐 قفل الأقسام برمز</b><p class="mut">الرمز خاص بحسابك في كوكل (${esc(cur?cur.email:'')}): يُحفظ مشفّراً مع بياناتك وينتقل معها إلى أجهزتك الأخرى. إذا نسيته عيّن رمزاً جديداً بتأكيد حسابك من قائمة الحساب (صورتك أعلى الشاشة).</p>
+<p style="font-weight:700;margin:8px 0;color:${on?'#067647':'#B42318'}">${on?'✓ القفل مُشغّل':'○ القفل متوقف: كل الأقسام مفتوحة'}</p>
+<div class="row2">${on?'<button class="btn" onclick="pwBox()">🔑 تغيير الرمز</button><button class="btn s" onclick="lkOff()">إيقاف القفل</button>':(db.ph&&db.ph!==PH?'<button class="btn" onclick="lkUse()">تشغيل القفل بالرمز السابق</button><button class="btn s" onclick="pwBox()">تشغيل برمز جديد</button>':'<button class="btn" onclick="pwBox()">🔐 تشغيل القفل وتعيين رمز</button>')}</div>
+${on?`<h4>الأقسام المقفلة</h4><p class="mut">«تطوير النظام» مقفل دائماً عند تشغيل القفل حتى لا يُغيَّر الرمز.</p>${Object.keys(TL).filter(k=>k!=='sys').map(k=>`<label class="ck"><input type="checkbox"${S.includes(k)?' checked':''} onchange="lkSec('${k}',this.checked)">${esc(TL[k])}</label>`).join('')}
+<label>القفل التلقائي بعد عدم الاستخدام<select onchange="lkT2(this.value)">${[[5,'5 دقائق'],[10,'10 دقائق'],[30,'30 دقيقة'],[60,'ساعة'],[0,'لا يُقفل تلقائياً (فقط بزر «قفل» أو عند إغلاق البرنامج)']].map(([v,l])=>`<option value="${v}"${v===M?' selected':''}>${l}</option>`).join('')}</select></label>`:''}</div>`}
 /* نسخة أحدث من جهاز آخر */
 let gdLastId=null;
 async function gdNewer(){
@@ -1351,7 +1543,7 @@ async function boot(){
 }
 
 /* التحديث التلقائي */
-const APPV='1.2.2',CHG=['ربط البرنامج بسيرفر التفعيل: فترة تجربة مجانية لكل طبيب جديد ثم التفعيل بكود','تصميم شكل الوصفة: قوالب جاهزة بألوان وخطوط وشعار، أو صورة ورقتك المطبوعة مع سحب الحقول إلى أماكنها','نظام الاشتراك: فترة تجربة مجانية ثم التفعيل بكود','تنبيه قبل انتهاء الاشتراك، وإدخال كود التجديد من قائمة الحساب'];let upT=Date.now();
+const APPV='1.3.0',CHG=['قفل الأقسام أصبح اختيارياً: تشغيله أو إيقافه، واختيار الأقسام المقفلة، ومدة القفل التلقائي','رمز القفل مرتبط بحساب كوكل: يُنقل مع بياناتك إلى أجهزتك الأخرى، ويمكن تعيين رمز جديد في أي وقت بتأكيد حسابك بدون الرمز القديم','لم يعد المتصفح يعرض «استخدام كلمة المرور المحفوظة» عند إدخال الرمز','مزامنة الأجهزة: ما تُدخله على الهاتف يظهر على التابلت أو جهاز الاستقبال تلقائياً عند توفر الإنترنت','تخصيص البرنامج من «تطوير النظام»: إضافة أقسام جديدة وتغيير أسماء الأقسام وحقول إضافية وقوائم اختيار ونصوص رسائل واتساب'];let upT=Date.now();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{})}
 async function upChk(man){
  const um=t=>{const e=document.getElementById('upm');if(e&&man)e.textContent=t};
