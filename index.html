@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="عيادتي">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="1.4.0">
+<meta name="app-version" content="1.4.1">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>عيادتي</title>
 <meta name="theme-color" content="#0E6B73">
@@ -261,7 +261,7 @@ function vPt(){
  const A=[...ptAll().values()],d=A.reduce((t,g)=>t+g.debt,0),n=A.filter(g=>g.debt>0).length;
  return `<div class="row"><h2>${TL.pt}</h2><button class="btn" onclick="ptNew()">+ مريض جديد</button></div>
 <p class="mut">كل مريض له ملف واحد يجمع كل علاجاته من جميع الأقسام (قلع، حشوات، جذور، زراعة...) مع مجموع المدفوع والمتبقي. اضغط على المريض لفتح ملفه أو لإضافة علاج جديد له بدون إعادة كتابة معلوماته.</p>
-<div class="gg ptgg"><div class="sc"><span>عدد المرضى</span><b>${A.length}</b><small>مريض</small></div><div class="sc"><span>مرضى عليهم متبقٍّ</span><b>${n}</b><small>مريض</small></div><div class="sc"><span>مجموع المتبقي</span><b>${mr(d)}</b><small>د.ع</small></div></div>
+${ptDupBox()}<div class="gg ptgg"><div class="sc"><span>عدد المرضى</span><b>${A.length}</b><small>مريض</small></div><div class="sc"><span>مرضى عليهم متبقٍّ</span><b>${n}</b><small>مريض</small></div><div class="sc"><span>مجموع المتبقي</span><b>${mr(d)}</b><small>د.ع</small></div></div>
 <input placeholder="بحث بالاسم أو رقم الهاتف" value="${esc(fq)}" oninput="fq=this.value;$('#tb').innerHTML=ptRows()"><div class="tw"><table><thead><tr><th>الاسم</th><th>الهاتف</th><th>العمر</th><th>العلاجات</th><th>آخر زيارة</th><th>التكلفة</th><th>المدفوع</th><th>المتبقي</th><th></th></tr></thead><tbody id="tb">${ptRows()}</tbody></table></div>`}
 function ptRows(){
  const q=nmN(fq),qd=String(fq||'').replace(/\D/g,'');
@@ -274,7 +274,7 @@ function ptOpen(k,wa){
  const H=HX.filter(([q])=>g.h[q]).map(a=>a[1]).concat(g.hx?[g.hx]:[]).join('، ')||'—';
  const lastId=g.recs[g.recs.length-1].id,sv=[...new Set(g.recs.filter(x=>debt(x)>0).map(svc))].join('، ');
  sheet(`<h3>👤 ${esc(g.name)}</h3>${g.dup?`<p class="dg">⚠ يوجد مريض آخر بنفس الاسم، والتمييز بينهما برقم الهاتف${g.phone?'':'. هذا الملف بلا رقم هاتف، أضف الرقم داخل العلاج ليُربط بملف صاحبه'}.</p>`:''}
-<div class="cd"><p>الهاتف: <b>${esc(g.phone||'—')}</b> &nbsp; العمر: <b>${esc(g.age||'—')}</b></p><p>التاريخ المرضي: <b>${esc(H)}</b></p><div class="row2">${g.phone?`<a class="sm" target="_blank" rel="noopener" href="${waLink(g.phone,genMsg(g.name))}">واتساب</a>`:''}${g.phone&&g.debt>0?`<a class="sm" target="_blank" rel="noopener" href="${waLink(g.phone,remMsg(g.name,g.debt,sv))}">تذكير بمجموع الدين</a>`:''}<button class="sm" onclick="closeSheet();rxFor('${lastId}')">وصفة</button></div><p class="mut">تعديل الاسم أو الهاتف أو العمر أو التاريخ المرضي داخل أي علاج يُحدَّث تلقائياً في كل علاجات المريض.</p></div>
+<div class="cd"><p>الهاتف: <b>${esc(g.phone||'—')}</b> &nbsp; العمر: <b>${esc(g.age||'—')}</b></p><p>التاريخ المرضي: <b>${esc(H)}</b></p><div class="row2">${g.phone?`<a class="sm" target="_blank" rel="noopener" href="${waLink(g.phone,genMsg(g.name))}">واتساب</a>`:''}${g.phone&&g.debt>0?`<a class="sm" target="_blank" rel="noopener" href="${waLink(g.phone,remMsg(g.name,g.debt,sv))}">تذكير بمجموع الدين</a>`:''}<button class="sm" onclick="ptEdit(${esc(JSON.stringify(k))})">✏️ تعديل معلومات المريض</button><button class="sm" onclick="closeSheet();rxFor('${lastId}')">وصفة</button></div><p class="mut">تعديل الاسم أو الهاتف أو العمر أو التاريخ المرضي من زر «تعديل معلومات المريض» أو داخل أي علاج يُحدَّث تلقائياً في كل علاجاته، وإذا طابق الاسم والرقم مريضاً آخر يُدمج الملفان.</p></div>${g.phone?ptDupBox(phN(g.phone)):''}
 <div class="gg ptgg"><div class="sc"><span>التكلفة الكلية</span><b>${mr(g.cost)}</b><small>د.ع</small></div><div class="sc"><span>المدفوع الكلي</span><b>${mr(g.paid)}</b><small>د.ع</small></div><div class="sc"><span>المتبقي الكلي</span><b class="${g.debt>0?'dg':''}">${mr(g.debt)}</b><small>د.ع</small></div></div>
 ${wa?`<div class="cd"><b>✓ تم تسجيل التسديد</b><br><a class="btn s" target="_blank" rel="noopener" href="${wa}">إرسال التسديد للمريض عبر واتساب</a></div>`:''}<h4>العلاجات (${g.recs.length})</h4><div class="tw"><table><thead><tr><th>القسم</th><th>التاريخ</th><th>التفاصيل</th><th>الطبيب</th><th>التكلفة</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>${g.recs.map(x=>`<tr onclick="ev('${x.id}')"><td><b>${esc(secN(x.type))}</b></td><td>${esc(workDate(x)||x.date)}</td><td>${det(x)}</td><td>${esc(tdr(x))}</td><td>${costOf(x)}</td><td>${money(paid(x))}</td><td class="${debt(x)>0?'dg':''}">${money(debt(x))}</td></tr>`).join('')}</tbody></table></div>
 <p class="mut">اضغط على أي علاج لفتحه وتعديله.</p>
@@ -300,6 +300,35 @@ function ptPay(){
  save();r();toast('تم تسجيل '+money(a)+' على '+P.L.length+' علاج');
  const ng=ptOf(ptK);ptOpen(ptK,g.phone?waLink(g.phone,wtxt(g.name,a,d,ng?ng.debt:0,P.L.map(q=>svc(q.x)).join('، '))):'');
 }
+/* تعديل معلومات المريض من ملفه، والدمج عند تطابق الاسم والرقم */
+function ptEdit(k){const g=ptOf(k);if(!g)return;ptK=k;
+ sheet(`<h3>✏️ تعديل معلومات المريض</h3><p class="mut">التعديل يُطبَّق على كل علاجات المريض (${g.recs.length}). إذا صار الاسم والرقم مطابقين لمريض موجود يُدمج الملفان تلقائياً في ملف واحد.</p>
+<label>الاسم الثلاثي<input id="pen" value="${esc(g.name)}"></label><label>رقم الهاتف<input id="pep" type="tel" value="${esc(g.phone)}"></label><label>العمر<input id="pea" type="number" value="${esc(g.age)}"></label>
+<div class="hs"><b>التاريخ المرضي</b><br>${HX.map(([q,l])=>`<label class="ck"><input type="checkbox" id="peh_${q}"${g.h[q]?' checked':''}>${l}</label>`).join('')}<label>أخرى<input id="pex" value="${esc(g.hx)}"></label></div>
+<div class="row2"><button class="btn" onclick="ptEditSave()">حفظ</button><button class="btn s" onclick="ptOpen(ptK)">إلغاء</button></div>`)}
+function ptUnify(k,pref){const g=ptOf(k);if(!g)return;const n=pref&&pref.name||g.name;
+ g.recs.forEach(x=>{x.name=n;x.phone=(pref&&pref.phone)||g.phone||x.phone||'';x.age=(pref&&pref.age)||g.age||x.age||'';x.h=Object.assign({},g.h,pref&&pref.h);x.hx=(pref&&pref.hx!=null?pref.hx:'')||g.hx||''})}
+function ptEditSave(){
+ const g=ptOf(ptK);if(!g)return;const n=$('#pen').value.replace(/\s+/g,' ').trim();if(!n)return toast('اكتب اسم المريض');
+ const p=$('#pep').value.trim(),a=$('#pea').value.trim(),hx=$('#pex').value.trim(),h={};HX.forEach(([q])=>{const c=$('#peh_'+q);if(c&&c.checked)h[q]=true});
+ const n0=g.recs.length;g.recs.forEach(x=>{x.name=n;x.phone=p;x.age=a;x.h=Object.assign({},h);x.hx=hx});
+ const nk=ptKeyOf(g.recs[0]),ng=ptOf(nk),m=ng&&ng.recs.length>n0;
+ if(m)ptUnify(nk,{name:n,phone:p,age:a,hx});
+ save();r();toast(m?'✓ تم دمج المريض مع ملفه الموجود بنفس الاسم والرقم':'✓ تم تعديل معلومات المريض في كل علاجاته');ptOpen(ptKeyOf(g.recs[0]));
+}
+/* مرضى بنفس رقم الهاتف وأسماء مختلفة: غالباً خطأ في كتابة الاسم */
+const ptNoK=ks=>ks.slice().sort().join('||');
+function ptDupes(){const P={};ptAll().forEach(g=>{const d=phN(g.phone);if(d)(P[d]=P[d]||[]).push(g)});const N=db.ptNo||{};
+ return Object.entries(P).filter(([d,L])=>L.length>1&&N[d]!==ptNoK(L.map(g=>g.k))).map(([d,L])=>({d,L}))}
+function ptDupBox(only){const D=ptDupes().filter(x=>!only||x.d===only);if(!D.length)return '';
+ return `<div class="cd rmd"><b>⚠ ${only?'يوجد مريض آخر بنفس رقم الهاتف':'مرضى بنفس رقم الهاتف وبأسماء مختلفة'}</b><p class="mut">إذا كان خطأً في كتابة الاسم فاضغط «دمج» واختر الاسم الصحيح، فتُجمع علاجاتهم في ملف واحد. وإذا كانوا أشخاصاً مختلفين (مثلاً أفراد عائلة برقم واحد) فاضغط «ليسوا نفس المريض».</p>${D.map(x=>`<div class="row2"><span><b>${x.L.map(g=>esc(g.name)).join(' / ')}</b> — ${esc(x.L[0].phone)}</span><button class="sm" onclick="ptMergeAsk('${x.d}')">دمج</button><button class="sm g" onclick="ptNotSame('${x.d}')">ليسوا نفس المريض</button></div>`).join('')}</div>`}
+function ptMergeAsk(d){const x=ptDupes().find(q=>q.d===d);if(!x)return;
+ sheet(`<h3>دمج ملفات المريض</h3><p class="mut">اختر الاسم الصحيح. كل العلاجات والمدفوعات تُنقل إلى ملف واحد بهذا الاسم، ولا يُحذف أي علاج أو مبلغ.</p><div class="ptg" style="flex-direction:column">${x.L.map(g=>`<button class="btn s" onclick="ptMerge('${d}',${esc(JSON.stringify(g.k))})">اعتماد الاسم «${esc(g.name)}» (${g.recs.length} علاج)</button>`).join('')}</div><button class="btn s" onclick="closeSheet()">إلغاء</button>`)}
+function ptMerge(d,k){const x=ptDupes().find(q=>q.d===d);if(!x)return closeSheet();const t=x.L.find(g=>g.k===k);if(!t)return;
+ x.L.forEach(g=>g.recs.forEach(r0=>{r0.name=t.name}));ptUnify(ptKeyOf(t.recs[0]),{name:t.name,phone:t.phone});
+ save();closeSheet();r();toast('✓ تم دمج الملفات باسم '+t.name);ptOpen(ptKeyOf(t.recs[0]))}
+function ptNotSame(d){const x=ptDupes().find(q=>q.d===d);if(!x)return;db.ptNo=db.ptNo||{};db.ptNo[d]=ptNoK(x.L.map(g=>g.k));save();r();if(ptK)closeSheet();toast('تم، لن يظهر هذا التنبيه لهؤلاء المرضى')}
+
 /* توحيد معلومات المريض بين علاجاته عند الحفظ */
 function ptSync(old){
  const K=ptKeys(db.recs.filter(x=>x.id!==E.id).concat([old||E])),k0=K(old||E),S=db.recs.filter(x=>x.id!==E.id&&K(x)===k0);if(!S.length||k0.endsWith('|')&&ptSame(nmN(E.name))>1)return 0;
@@ -840,7 +869,7 @@ new MutationObserver(()=>{const el=document.getElementById('gdc');if(el&&!el.dat
 setInterval(gdAuto,30*60e3);addEventListener('online',()=>setTimeout(gdAuto,5000));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(gdAuto,3000)});
 /* مزامنة الأجهزة: الأجهزة عبر كوكل درايف (دمج ذكي بدون فقدان بيانات) */
-const SYF='ayadati-sync.json',SYC=['recs','exp','dev','staff'],SYO=['cfg','rt','pm','ds','dsf','tl','ls','wt','cf','lk'];
+const SYF='ayadati-sync.json',SYC=['recs','exp','dev','staff'],SYO=['ptNo','cfg','rt','pm','ds','dsf','tl','ls','wt','cf','lk'];
 let syBusy=false,syT=null,syMsg='',syIn=false,syEd=0,syS={};
 const syK=()=>'ay_sync:'+(cur&&cur.email);
 function syLoad(){try{syS=JSON.parse(localStorage.getItem(syK())||'{}')||{}}catch(e){syS={}}}
@@ -1625,7 +1654,7 @@ async function boot(){
 }
 
 /* التحديث التلقائي */
-const APPV='1.4.0',CHG=['ملف المريض الموحّد: قسم «المرضى» يجمع كل علاجات المريض من جميع الأقسام في ملف واحد، ويميّز بين المرضى المتشابهين بالاسم برقم الهاتف مع مجموع التكلفة والمدفوع والمتبقي','عند إضافة مريض يظهر اقتراح بالمرضى المسجّلين، وبضغطة تُنقل معلوماته بدون إعادة كتابة، ويمكن إضافة علاج جديد له من ملفه مباشرة','توحيد المعلومات: تعديل الهاتف أو العمر أو التاريخ المرضي في أي علاج يُحدَّث في كل علاجات المريض','التسديد الموحّد: مبلغ واحد يتوزّع تلقائياً على علاجات المريض المتبقية ويُسجَّل في الدخل اليومي','قفل الأقسام أصبح اختيارياً: تشغيله أو إيقافه، واختيار الأقسام المقفلة، ومدة القفل التلقائي','رمز القفل مرتبط بحساب كوكل: يُنقل مع بياناتك إلى أجهزتك الأخرى، ويمكن تعيين رمز جديد في أي وقت بتأكيد حسابك بدون الرمز القديم','لم يعد المتصفح يعرض «استخدام كلمة المرور المحفوظة» عند إدخال الرمز','مزامنة الأجهزة: ما تُدخله على الهاتف يظهر على التابلت أو جهاز الاستقبال تلقائياً عند توفر الإنترنت','تخصيص البرنامج من «تطوير النظام»: إضافة أقسام جديدة وتغيير أسماء الأقسام وحقول إضافية وقوائم اختيار ونصوص رسائل واتساب'];let upT=Date.now();
+const APPV='1.4.1',CHG=['تعديل اسم المريض أو رقمه أو عمره أو تاريخه المرضي من ملفه مرة واحدة لكل علاجاته، ودمج تلقائي عند تطابق الاسم والرقم','تنبيه للمرضى بنفس رقم الهاتف وبأسماء مختلفة (خطأ في كتابة الاسم) مع زر دمج','ملف المريض الموحّد: قسم «المرضى» يجمع كل علاجات المريض من جميع الأقسام في ملف واحد، ويميّز بين المرضى المتشابهين بالاسم برقم الهاتف مع مجموع التكلفة والمدفوع والمتبقي','عند إضافة مريض يظهر اقتراح بالمرضى المسجّلين، وبضغطة تُنقل معلوماته بدون إعادة كتابة، ويمكن إضافة علاج جديد له من ملفه مباشرة','توحيد المعلومات: تعديل الهاتف أو العمر أو التاريخ المرضي في أي علاج يُحدَّث في كل علاجات المريض','التسديد الموحّد: مبلغ واحد يتوزّع تلقائياً على علاجات المريض المتبقية ويُسجَّل في الدخل اليومي','قفل الأقسام أصبح اختيارياً: تشغيله أو إيقافه، واختيار الأقسام المقفلة، ومدة القفل التلقائي','رمز القفل مرتبط بحساب كوكل: يُنقل مع بياناتك إلى أجهزتك الأخرى، ويمكن تعيين رمز جديد في أي وقت بتأكيد حسابك بدون الرمز القديم','لم يعد المتصفح يعرض «استخدام كلمة المرور المحفوظة» عند إدخال الرمز','مزامنة الأجهزة: ما تُدخله على الهاتف يظهر على التابلت أو جهاز الاستقبال تلقائياً عند توفر الإنترنت','تخصيص البرنامج من «تطوير النظام»: إضافة أقسام جديدة وتغيير أسماء الأقسام وحقول إضافية وقوائم اختيار ونصوص رسائل واتساب'];let upT=Date.now();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{})}
 async function upChk(man){
  const um=t=>{const e=document.getElementById('upm');if(e&&man)e.textContent=t};
