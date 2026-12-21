@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="عيادتي">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="1.6.0">
+<meta name="app-version" content="1.6.1">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>عيادتي</title>
 <meta name="theme-color" content="#0E6B73">
@@ -816,8 +816,13 @@ ${vImp()}${vSy()}${vGd()}
 const GCID_DEFAULT='1093234881468-r08uib236147qhu1tiodqd1h9au3qgi7.apps.googleusercontent.com';/* ضع هنا معرّف العميل (Client ID) من مشروع «عيادتي» في Google Cloud، وينتهي بـ .apps.googleusercontent.com */
 const GDF='عيادتي - النسخ الاحتياطية',GDK=30,GDX='\u0000gdx',GSC='openid email profile https://www.googleapis.com/auth/drive.file',DAPI='https://www.googleapis.com/drive/v3/files',UAPI='https://www.googleapis.com/upload/drive/v3/files';
 let gdBusy=false,gdMsg='',gdHC=new Map(),gdSets=[],gTok=null,gExp=0;
+/* إذن Google Drive: مربع اختياري في صفحة موافقة كوكل، وقد ينساه الطبيب */
+const GDS='https://www.googleapis.com/auth/drive.file';
+let gNeed=false;try{gNeed=localStorage.getItem('ay_need')==='1'}catch(e){}
+function gdNeed(on){gNeed=on;try{on?localStorage.setItem('ay_need','1'):localStorage.removeItem('ay_need')}catch(e){}if(on){gTok=null;gExp=0;try{localStorage.removeItem('ay_gtk')}catch(e){}}}
+const gdNoDrive=sc=>!!sc&&!String(sc).split(/\s+/).includes(GDS);
 try{const t=JSON.parse(localStorage.getItem('ay_gtk')||'null');if(t&&t[1]>Date.now()){gTok=t[0];gExp=t[1]}}catch(e){}
-(function(){const h=location.hash;if(h.includes('access_token=')){const p=new URLSearchParams(h.slice(1));gTok=p.get('access_token');gExp=Date.now()+(+p.get('expires_in')||3600)*1000;try{localStorage.setItem('ay_gtk',JSON.stringify([gTok,gExp]));localStorage.setItem('ay_linked','1')}catch(e){}history.replaceState(null,'',location.pathname+location.search)}})();
+(function(){const h=location.hash;if(h.includes('access_token=')){const p=new URLSearchParams(h.slice(1));if(gdNoDrive(p.get('scope'))){gdNeed(true);history.replaceState(null,'',location.pathname+location.search);return}gdNeed(false);gTok=p.get('access_token');gExp=Date.now()+(+p.get('expires_in')||3600)*1000;try{localStorage.setItem('ay_gtk',JSON.stringify([gTok,gExp]));localStorage.setItem('ay_linked','1')}catch(e){}history.replaceState(null,'',location.pathname+location.search)}})();
 function gdSt(){db.gd=db.gd||{};db.gd.up=db.gd.up||{};db.gd.log=db.gd.log||[];return db.gd}
 const gdCid=()=>((db.gd&&db.gd.cid)||GCID_DEFAULT||'').trim();
 const gdHasTok=()=>!!gTok&&Date.now()<gExp-60e3;
@@ -829,19 +834,19 @@ function gdToken(inter,pr){
   if(!gdCid())return rej({code:'no_cid'});
   if(!(window.google&&google.accounts&&google.accounts.oauth2))return rej({code:'no_gis'});
   try{google.accounts.oauth2.initTokenClient({client_id:gdCid(),scope:GSC,login_hint:cur?cur.email:undefined,
-   callback:t=>{if(!t||t.error)return rej({code:'auth',message:t&&t.error});gdKeep(t.access_token,t.expires_in);res(gTok)},
+   callback:t=>{if(!t||t.error)return rej({code:'auth',message:t&&t.error});if(gdNoDrive(t.scope)){gdNeed(true);return rej({code:'no_drive'})}gdNeed(false);gdKeep(t.access_token,t.expires_in);res(gTok)},
    error_callback:e=>rej({code:'auth',message:e&&e.type})
-  }).requestAccessToken({prompt:pr||((db.gd&&db.gd.linked)?'':'consent'),login_hint:cur?cur.email:undefined})}catch(e){rej({code:'auth',message:e&&e.message})}
+  }).requestAccessToken({prompt:gNeed?(pr==='select_account'?'select_account consent':'consent'):pr||((db.gd&&db.gd.linked)?'':'consent'),login_hint:cur?cur.email:undefined})}catch(e){rej({code:'auth',message:e&&e.message})}
  })}
 function gdRedirect(lg){
  if(!gdCid())return toast(gdErr({code:'no_cid'}));
  flushSave&&useIDB&&flushSave();
  const u=location.origin+location.pathname;
- const u2=new URL('https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:gdCid(),redirect_uri:u,response_type:'token',scope:GSC,include_granted_scopes:'true',prompt:lg?'select_account':((db.gd&&db.gd.linked)?'':'consent')}));if(cur)u2.searchParams.set('login_hint',cur.email);location.href=u2.href;
+ const u2=new URL('https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:gdCid(),redirect_uri:u,response_type:'token',scope:GSC,include_granted_scopes:'true',prompt:gNeed?(lg?'select_account consent':'consent'):lg?'select_account':((db.gd&&db.gd.linked)?'':'consent')}));if(cur)u2.searchParams.set('login_hint',cur.email);location.href=u2.href;
 }
 function gdErr(e){const c=e&&e.code,m=String(e&&e.message||'');
  if(e instanceof TypeError||c==='net')return 'لا يوجد اتصال بالإنترنت، حاول عند توفره';
- return({no_cid:'أدخل «مفتاح ربط كوكل» (Client ID) في الأسفل أولاً',no_gis:'لم تُحمَّل خدمة كوكل، تأكد من الإنترنت ثم أعد فتح التطبيق',
+ return({no_drive:'لم يُمنح البرنامج إذن الحفظ في Google Drive. أعد المحاولة، وفي صفحة كوكل علّم ✓ على المربع الخاص بـ Google Drive ثم اضغط «متابعة»',no_cid:'أدخل «مفتاح ربط كوكل» (Client ID) في الأسفل أولاً',no_gis:'لم تُحمَّل خدمة كوكل، تأكد من الإنترنت ثم أعد فتح التطبيق',
   auth:m==='popup_closed'?'أُغلقت نافذة كوكل قبل إكمال الدخول':m==='popup_failed_to_open'?'لم تُفتح نافذة كوكل، استخدم «طريقة دخول بديلة»':(m==='access_denied'?'لم تُمنح الموافقة على الوصول إلى كوكل درايف':'لم يكتمل تسجيل الدخول بكوكل: '+m.slice(0,80)),
   no_token:'انتهت جلسة كوكل، اضغط «حفظ الآن» لتأكيد الدخول من جديد',
   wrong_acct:'اخترت حساب كوكل مختلفاً ('+m+'). اختر حسابك: '+(cur?cur.email:''),
@@ -850,7 +855,7 @@ async function gdF(url,opt){
  opt=opt||{};const t=await gdToken(false);if(gWho!==t)await gdWho();opt.headers=Object.assign({Authorization:'Bearer '+t},opt.headers||{});
  let r;try{r=await fetch(url,opt)}catch(e){throw{code:'net'}}
  if(r.status===401){gTok=null;try{localStorage.removeItem('ay_gtk')}catch(e){}throw{code:'no_token'}}
- if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw{code:'http',message:r.status+' '+m}}
+ if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}if(r.status===403&&/insufficient.*scope/i.test(m)){gdNeed(true);throw{code:'no_drive'}}throw{code:'http',message:r.status+' '+m}}
  return r}
 const gdQ=s=>String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
 async function gdList(q){let out=[],pt='';do{const r=await gdF(DAPI+'?'+new URLSearchParams({q,fields:'nextPageToken,files(id,name,modifiedTime)',pageSize:'1000',orderBy:'modifiedTime desc',spaces:'drive'})+(pt?'&pageToken='+encodeURIComponent(pt):''));const j=await r.json();out=out.concat(j.files||[]);pt=j.nextPageToken||''}while(pt);return out}
@@ -1587,6 +1592,7 @@ function vLogin(msg){
  authBox(`<div class="aw"><img src="${APPLOGO}" width="84" height="84" alt=""><h1>عيادتي</h1><p class="tg">إدارة عيادة الأسنان: المرضى والعلاجات والحسابات والوصفات، في تطبيق واحد يعمل بدون إنترنت.</p>
 ${DEMO?'':`<button class="gbtn" onclick="doLogin()"><svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>تسجيل الدخول بحساب Google</button>`}
 ${DEMO?'<button class="btn" style="margin-top:12px" onclick="doDemo()">ابدأ التجربة</button><p class="mut" style="margin-top:8px">هذه نسخة تجربة. في التطبيق المثبّت يظهر هنا زر «تسجيل الدخول بحساب Google»، وتُحفظ البيانات في Google Drive.</p>':''}<p class="dg" id="ae">${esc(msg||'')}</p>
+${DEMO?'':'<p class="mut" style="margin-top:12px"><b>مهم:</b> في صفحة كوكل علّم ✓ على مربع Google Drive ثم اضغط «متابعة»، حتى تُحفظ بياناتك.</p>'}
 ${DEMO?'':'<button class="lnk" onclick="gdRedirect(true)">طريقة دخول بديلة</button>'}
 ${DEMO?'':'<p class="pv">بياناتك خاصة بك: تُحفظ على جهازك وفي Google Drive الخاص بحسابك فقط، ولا يطّلع عليها غيرك.</p>'}</div>`)}
 function authMsg(t){const e=document.getElementById('ae');if(e)e.textContent=t}
@@ -1629,9 +1635,10 @@ async function firstRun(){
    }}
   vSetup();
  }catch(e){
-  authBox(`<div class="aw"><img src="${APPLOGO}" width="64" height="64" alt=""><h2>مرحباً ${esc(cur.name)}</h2><p class="dg">${esc(gdErr(e))}</p><p class="tg">لم نتمكن من فحص Google Drive الآن. إذا كانت لديك بيانات سابقة فأعد المحاولة عند توفر الإنترنت.</p><button class="btn" onclick="retryFirst()">إعادة المحاولة</button><button class="lnk" onclick="vSetup()">بدء عيادة جديدة</button></div>`);
+  authBox(`<div class="aw"><img src="${APPLOGO}" width="64" height="64" alt=""><h2>مرحباً ${esc(cur.name)}</h2><p class="dg">${esc(gdErr(e))}</p>${gNeed?gdHow():'<p class="tg">لم نتمكن من فحص Google Drive الآن. إذا كانت لديك بيانات سابقة فأعد المحاولة عند توفر الإنترنت.</p>'}<button class="btn" onclick="retryFirst()">${gNeed?'السماح بالحفظ في Google Drive':'إعادة المحاولة'}</button>${gNeed?'<button class="lnk" onclick="gdRedirect()">طريقة بديلة إذا لم تظهر صفحة كوكل</button>':''}<button class="lnk" onclick="vSetup()">بدء عيادة جديدة</button></div>`);
  }
 }
+const gdHow=()=>'<div class="cd" style="text-align:right"><b>المطلوب منك</b><p style="margin:6px 0">1. اضغط الزر بالأسفل واختر حسابك.<br>2. علّم ✓ على مربع Google Drive.<br>3. اضغط «متابعة».</p><p class="mut">البرنامج يصل فقط إلى الملفات التي ينشئها هو، ولا يرى باقي ملفاتك.</p></div>';
 function retryFirst(){const p=gdToken(true);p.then(()=>gdWho()).then(()=>firstRun()).catch(e=>authBox(`<div class="aw"><p class="dg">${esc(gdErr(e))}</p><button class="btn" onclick="retryFirst()">إعادة المحاولة</button><button class="lnk" onclick="vSetup()">بدء عيادة جديدة</button><button class="lnk" onclick="signOut(true)">تسجيل الخروج</button></div>`))}
 let SD=[];
 function vSetup(){
@@ -2040,12 +2047,12 @@ async function boot(){
  try{const ov=localStorage.getItem('ay_ver');localStorage.setItem('ay_ver',APPV);if(ov&&ov!==APPV)setTimeout(()=>toast('تم التحديث إلى الإصدار '+APPV),2500)}catch(e){}
  if(cur&&gdHasTok()&&!gWho){try{await gdWho()}catch(e){}}
  if(!cur&&gdHasTok()){return afterToken()}
- if(!cur)return vLogin();
+ if(!cur)return vLogin(gNeed?gdErr({code:'no_drive'}):'');
  await enterUser();
 }
 
 /* التحديث التلقائي */
-const APPV='1.6.0',CHG=['تصميم جديد بواجهتين: على التابلت قائمة جانبية ثابتة بكل الأقسام مع بطاقات وجدول، وعلى الهاتف شريط سفلي وبطاقات أقسام وقائمة مرضى مرتبة','بطاقات سريعة: عدد المرضى ودخل اليوم ومواعيد اليوم (الدخل يبقى مخفياً إذا كان القسم مقفلاً)','زر ⋮ بجانب كل مريض يجمع: الملف والوصفة وواتساب والحذف','اختيار الشهر أو السنة من زر الفلتر بجانب البحث','الجداول المالية تظهر على الهاتف كبطاقات بدون سحب يميناً ويساراً','خانات شهرية وسنوية للمرضى في ملف المرضى وكل الأقسام: كل شهر في خانته، والأشهر تتجمع داخل سنتها تلقائياً، والمريض يظهر في كل شهر راجع فيه بملف واحد','البحث يجد المريض في كل الأشهر والسنوات ويعرض خانته','الدخل والديون والملخص موزّعة على الأشهر والسنوات مع ملخص سنوي','استيراد المرضى من ملف Excel من برنامج آخر، أو من نموذج جاهز للعيادات التي تعمل بالأوراق (قسم الأرشفة)، مع مراجعة قبل الحفظ وإمكانية التراجع','الديون السابقة المستوردة منفصلة، ولا تدخل في الدخل إلا عند تسديدها','إصلاح عمود المتبقي الذي كان يظهر مقصوصاً','المتبقي يُفصل إلى «دين» عن العمل المنجز فعلاً و«باقي العلاج» الذي لم يُنجز بعد، وزر «إيقاف العلاج» عندما لا يُكمل المريض فيُلغى باقي المبلغ','زر المزامنة أصبح صغيراً ومرتباً، ويختفي عند فتح القوائم حتى لا يغطي الخيارات','عبارة جديدة أسفل اسم العيادة: توكل على الله واستعن بالله ولا تعجز!','تعديل اسم المريض أو رقمه أو عمره أو تاريخه المرضي من ملفه مرة واحدة لكل علاجاته، ودمج تلقائي عند تطابق الاسم والرقم','تنبيه للمرضى بنفس رقم الهاتف وبأسماء مختلفة (خطأ في كتابة الاسم) مع زر دمج','ملف المريض الموحّد: قسم «المرضى» يجمع كل علاجات المريض من جميع الأقسام في ملف واحد، ويميّز بين المرضى المتشابهين بالاسم برقم الهاتف مع مجموع التكلفة والمدفوع والمتبقي','عند إضافة مريض يظهر اقتراح بالمرضى المسجّلين، وبضغطة تُنقل معلوماته بدون إعادة كتابة، ويمكن إضافة علاج جديد له من ملفه مباشرة','توحيد المعلومات: تعديل الهاتف أو العمر أو التاريخ المرضي في أي علاج يُحدَّث في كل علاجات المريض','التسديد الموحّد: مبلغ واحد يتوزّع تلقائياً على علاجات المريض المتبقية ويُسجَّل في الدخل اليومي','قفل الأقسام أصبح اختيارياً: تشغيله أو إيقافه، واختيار الأقسام المقفلة، ومدة القفل التلقائي','رمز القفل مرتبط بحساب كوكل: يُنقل مع بياناتك إلى أجهزتك الأخرى، ويمكن تعيين رمز جديد في أي وقت بتأكيد حسابك بدون الرمز القديم','لم يعد المتصفح يعرض «استخدام كلمة المرور المحفوظة» عند إدخال الرمز','مزامنة الأجهزة: ما تُدخله على الهاتف يظهر على التابلت أو جهاز الاستقبال تلقائياً عند توفر الإنترنت','تخصيص البرنامج من «تطوير النظام»: إضافة أقسام جديدة وتغيير أسماء الأقسام وحقول إضافية وقوائم اختيار ونصوص رسائل واتساب'];let upT=Date.now();
+const APPV='1.6.1',CHG=['إصلاح تسجيل الدخول لمن لم يعلّم مربع Google Drive في صفحة كوكل: رسالة واضحة وزر يعيد طلب الإذن','تصميم جديد بواجهتين: على التابلت قائمة جانبية ثابتة بكل الأقسام مع بطاقات وجدول، وعلى الهاتف شريط سفلي وبطاقات أقسام وقائمة مرضى مرتبة','بطاقات سريعة: عدد المرضى ودخل اليوم ومواعيد اليوم (الدخل يبقى مخفياً إذا كان القسم مقفلاً)','زر ⋮ بجانب كل مريض يجمع: الملف والوصفة وواتساب والحذف','اختيار الشهر أو السنة من زر الفلتر بجانب البحث','الجداول المالية تظهر على الهاتف كبطاقات بدون سحب يميناً ويساراً','خانات شهرية وسنوية للمرضى في ملف المرضى وكل الأقسام: كل شهر في خانته، والأشهر تتجمع داخل سنتها تلقائياً، والمريض يظهر في كل شهر راجع فيه بملف واحد','البحث يجد المريض في كل الأشهر والسنوات ويعرض خانته','الدخل والديون والملخص موزّعة على الأشهر والسنوات مع ملخص سنوي','استيراد المرضى من ملف Excel من برنامج آخر، أو من نموذج جاهز للعيادات التي تعمل بالأوراق (قسم الأرشفة)، مع مراجعة قبل الحفظ وإمكانية التراجع','الديون السابقة المستوردة منفصلة، ولا تدخل في الدخل إلا عند تسديدها','إصلاح عمود المتبقي الذي كان يظهر مقصوصاً','المتبقي يُفصل إلى «دين» عن العمل المنجز فعلاً و«باقي العلاج» الذي لم يُنجز بعد، وزر «إيقاف العلاج» عندما لا يُكمل المريض فيُلغى باقي المبلغ','زر المزامنة أصبح صغيراً ومرتباً، ويختفي عند فتح القوائم حتى لا يغطي الخيارات','عبارة جديدة أسفل اسم العيادة: توكل على الله واستعن بالله ولا تعجز!','تعديل اسم المريض أو رقمه أو عمره أو تاريخه المرضي من ملفه مرة واحدة لكل علاجاته، ودمج تلقائي عند تطابق الاسم والرقم','تنبيه للمرضى بنفس رقم الهاتف وبأسماء مختلفة (خطأ في كتابة الاسم) مع زر دمج','ملف المريض الموحّد: قسم «المرضى» يجمع كل علاجات المريض من جميع الأقسام في ملف واحد، ويميّز بين المرضى المتشابهين بالاسم برقم الهاتف مع مجموع التكلفة والمدفوع والمتبقي','عند إضافة مريض يظهر اقتراح بالمرضى المسجّلين، وبضغطة تُنقل معلوماته بدون إعادة كتابة، ويمكن إضافة علاج جديد له من ملفه مباشرة','توحيد المعلومات: تعديل الهاتف أو العمر أو التاريخ المرضي في أي علاج يُحدَّث في كل علاجات المريض','التسديد الموحّد: مبلغ واحد يتوزّع تلقائياً على علاجات المريض المتبقية ويُسجَّل في الدخل اليومي','قفل الأقسام أصبح اختيارياً: تشغيله أو إيقافه، واختيار الأقسام المقفلة، ومدة القفل التلقائي','رمز القفل مرتبط بحساب كوكل: يُنقل مع بياناتك إلى أجهزتك الأخرى، ويمكن تعيين رمز جديد في أي وقت بتأكيد حسابك بدون الرمز القديم','لم يعد المتصفح يعرض «استخدام كلمة المرور المحفوظة» عند إدخال الرمز','مزامنة الأجهزة: ما تُدخله على الهاتف يظهر على التابلت أو جهاز الاستقبال تلقائياً عند توفر الإنترنت','تخصيص البرنامج من «تطوير النظام»: إضافة أقسام جديدة وتغيير أسماء الأقسام وحقول إضافية وقوائم اختيار ونصوص رسائل واتساب'];let upT=Date.now();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{})}
 async function upChk(man){
  const um=t=>{const e=document.getElementById('upm');if(e&&man)e.textContent=t};
