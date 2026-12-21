@@ -1,10 +1,10 @@
 /* عيادتي — يجعل البرنامج يعمل بدون إنترنت. غيّر رقم الإصدار عند كل تحديث كبير */
-const C = 'eyadati-1.4.4';
+const C = 'eyadati-1.5.0';
 const CORE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 const CDN = ['cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(C).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(C).then(c => c.addAll(CORE).then(() => c.add('xlsx.full.min.js').catch(() => {}))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim()));
