@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="عيادتي">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="1.6.1">
+<meta name="app-version" content="1.7.0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>عيادتي</title>
 <meta name="theme-color" content="#0E6B73">
@@ -73,6 +73,11 @@ tbody tr[onclick]{cursor:pointer}
 #tt span{display:inline-block;background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:14px}
 .rxg{display:block}.rxg>div{min-width:0}
 @media(min-width:900px){.rxg{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}}
+.acc{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:8px 0;overflow:hidden}.acc.o{border-color:var(--pri)}
+.ach{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:9px 14px;background:none;border:0;color:var(--ink);font:inherit;text-align:right;cursor:pointer}.acc.o .ach{background:var(--pri);color:#fff}
+.act{flex:1;min-width:0}.act b,.act small{display:block;line-height:1.4}.act small{font-size:12px;opacity:.75;text-align:right}.acn{font-size:13px;font-weight:600;min-width:28px;text-align:center;border:1px solid currentColor;border-radius:14px;padding:0 7px;opacity:.75}
+.ach svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.acc.o .ach svg{transform:rotate(180deg)}
+.acb{padding:2px 12px 10px}.acb[hidden],.aban[hidden]{display:none}.acb .two{align-items:end}.kh{font-size:15px;margin:14px 0 0;color:var(--pri)}.kn{display:block;text-align:right}.kf{margin:6px 0}.kd{margin:8px 0;font-weight:600}.kes{white-space:normal;min-height:44px;text-align:right}.kb{width:100%;min-height:44px}.fpq{display:flex;align-items:center;gap:12px;margin:8px 0;font-weight:600}.fpi{width:150px;height:56px;flex:none}.fn{margin-top:6px}.tch{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.tch .sm{min-height:40px;padding:3px 12px}.tch .on{background:var(--pri);border-color:var(--pri);color:#fff}.tbr{display:block;text-align:right}.tdr{background:#FFF8E6;border:1px dashed #D9B45B;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:14px}.tdr p{margin:4px 0}.tdr>b{color:#7A5200}.tdr>b span{font-weight:400;font-size:12px}.tal{color:#A3341A}.tpt{margin:8px 0 0}.tpt+.kd{margin-top:2px}
 .dr.off{opacity:.55}.wn{color:#B7791F;font-weight:600;margin:4px 0}.off2{border-color:var(--acc)}
 .sm:disabled{opacity:.4}
 .pw{direction:ltr;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#fff}
@@ -1461,17 +1466,180 @@ const DRG=[
 [3,'Lacalut Kids (أقل من 4 سنوات / 4–8 سنوات / +8 سنوات)','كمية بحجم حبة البازلاء مرتين يومياً تحت إشراف الأهل','','']
 ];
 
-const newR=()=>({name:'',phone:'',age:'',date:today(),c:{},items:[],note:'',hx:''});
+const newR=()=>({name:'',phone:'',age:'',date:today(),c:{},items:[],note:'',hx:'',w:'',we:false,sw:null,kf:{},fr:false,fo:false,fs:false,fw:'',tf:{}});
 let R=newR();
 const cl=s=>s.split(' ').filter(c=>c&&R.c[c]);
 const lab=a=>a.map(c=>CD.find(x=>x[0]===c)[1]).join('، ');
 const ALLD=()=>DRG.concat(db.drx||[]);
-const bad=it=>{const q=ALLD()[it.i];return q?cl(q[3]).length>0:false};
+const bad=it=>{if(it.top!=null)return tOld(it);if(it.flu!=null)return fOld(it);if(it.kid!=null)return cl(KID[it.kid].b).length>0||kOld(it);const q=ALLD()[it.i];return q?cl(q[3]).length>0:false};
+/* وصفات الأطفال (4–14 سنة): الحساب بالوزن الفعلي، والعمر يحدد الشكل الدوائي وحدود الجرعة.
+   m: هدف mg/kg للجرعة، lo/hi: المدى المقبول للحبوب، x: أقصى جرعة واحدة، n: عدد الجرعات يومياً، s: [الاسم التجاري للتركيز، mg لكل 5 مل]، t: [الاسم، mg]، tw: أقل وزن للحبوب
+   المرجع: AAPD Useful Medications 2026 */
+const KWT=[16,18,20,23,25,28,32,36,40,45,50];
+const KID=[
+{id:'par',g:0,n:'Paracetamol',m:15,lo:10,hi:15,x:a=>a<12?500:650,day:(a,w)=>Math.min(75*w,a<12?1625:3250),n24:4,ev:'كل 6 ساعات عند الحاجة',s:[['120 mg/5 ml',120],['160 mg/5 ml',160],['250 mg/5 ml',250]],t:[['500 mg',500]],tw:35,b:'',w:'',nt:'انتبه لأدوية الرشح التي تحتوي على باراسيتامول'},
+{id:'ibu',g:0,n:'Ibuprofen',m:10,lo:5,hi:10,x:()=>400,n24:3,ev:'كل 8 ساعات عند الحاجة بعد الأكل',s:[['100 mg/5 ml',100],['200 mg/5 ml',200]],t:[['200 mg',200],['400 mg',400]],tw:35,b:NS,w:'htn dia',nt:'لا يُعطى عند الربو أو الحساسية من المسكنات، أو قرحة المعدة، أو الجفاف'},
+{id:'amx',g:1,n:'Amoxicillin',m:40/3,lo:25/3,hi:40/3,x:()=>500,n24:3,ev:'كل 8 ساعات لمدة 5 إلى 7 أيام',s:[['125 mg/5 ml',125],['250 mg/5 ml',250]],t:[['250 mg',250],['500 mg',500]],cap:1,tw:35,b:'pen',w:'blood',nt:''},
+{id:'cla',g:1,n:'Amoxicillin + Clavulanic Acid',m:22.5,lo:12.5,hi:22.5,x:()=>875,n24:2,ev:'كل 12 ساعة مع بداية الأكل لمدة 5 إلى 7 أيام',s:[['228 mg/5 ml',200],['457 mg/5 ml',400]],t:[['625 mg',500],['1000 mg',875]],tw:40,b:'pen',w:'blood',nt:'الحساب على جزء الأموكسيسيلين'},
+{id:'azi',g:1,n:'Azithromycin',m:10,lo:10,hi:12,x:()=>500,n24:1,two:1,s:[['200 mg/5 ml',200]],t:[['250 mg',250]],tw:35,b:'heart',w:'blood',nt:'بديل عند حساسية البنسلين'},
+{id:'met',g:1,n:'Metronidazole',m:25/3,lo:20/3,hi:10,x:()=>250,n24:3,ev:'كل 8 ساعات بعد الأكل لمدة 5 أيام',s:[['125 mg/5 ml',125],['200 mg/5 ml',200]],t:[['250 mg',250]],tw:35,b:'preg blood',w:'epi',nt:'للعدوى اللاهوائية، غالباً مع الأموكسيسيلين'}
+];
+const kAge=()=>{const a=parseFloat(R.age);return a>=4&&a<15?a:0};
+const kW=()=>{const w=parseFloat(R.w);return w>=10&&w<=100?w:0};
+const kSw=()=>R.sw==null?kAge()>=13:R.sw;
+const fl5=v=>Math.floor(v*2+1e-6)/2;
+const DN=['','جرعة واحدة','جرعتان','3 جرعات','4 جرعات'];
+/* كل الأشكال الممكنة لهذا الطفل: الشراب دائماً، والحبوب فقط إذا وقعت الحبة الكاملة ضمن الجرعة المسموحة */
+function kOpts(q,a,w){
+ const T=Math.min(q.m*w,q.x(a)),o=[];
+ q.s.forEach(([l,c])=>{const ml=fl5(T/c*5);if(ml>=.5)o.push({k:'s'+l,s:1,l,ml,mg:ml*c/5,ml2:q.two?fl5(T/2/c*5):0,c})});
+ if(w>=q.tw&&kSw())q.t.forEach(([l,m])=>{
+  if(q.two){if(Math.min(q.hi*w,q.x(a))>=2*m&&m*2>=Math.min(q.lo*w,q.x(a)))o.push({k:'t'+l,l,mg:2*m});return}
+  if(m<=Math.min(q.hi*w,q.x(a))+1e-6&&m>=Math.min(q.lo*w,q.x(a))-1e-6)o.push({k:'t'+l,l,mg:m})});
+ return o}
+function kPick(q,o){
+ const f=o.find(x=>x.k===(R.kf||{})[q.id]);if(f)return f;
+ const t=o.filter(x=>!x.s);if(t.length)return t[t.length-1];
+ const s=o.filter(x=>x.s);return s.find(x=>x.ml<=10)||s[s.length-1]}
+function kTxt(q,o,a,w){
+ const mg=v=>`(${Math.round(v)} mg)`,n=q.day?Math.min(q.n24,Math.floor(q.day(a,w)/o.mg+1e-6)):q.n24;
+ if(q.two)return o.s?`اليوم الأول: ${o.ml} مل ${mg(o.mg)} مرة واحدة. ثم ${o.ml2} مل ${mg(o.ml2*o.c/5)} مرة واحدة يومياً من اليوم الثاني إلى الخامس`:'اليوم الأول: قرصان (500 mg) مرة واحدة. ثم قرص واحد (250 mg) مرة واحدة يومياً من اليوم الثاني إلى الخامس';
+ return (o.s?`${o.ml} مل ${mg(o.mg)}`:q.cap?'كبسولة واحدة':'قرص واحد')+' '+q.ev+(q.g===0?`، بحد أقصى ${DN[n]} خلال 24 ساعة`:'')}
+const kName=(q,o)=>q.n+(o.s?' Susp. ':q.cap?' Cap. ':' Tab. ')+o.l;
+function kIn(){
+ const a=Math.floor(kAge());
+ return `<div class="two"><label>عمر الطفل<select onchange="R.age=this.value;R.sw=null;$('#rag').value=R.age;kUp(1)"><option value="">اختر</option>${KWT.map((_,i)=>`<option value="${i+4}"${a===i+4?' selected':''}>${i+4} ${i+4>10?'سنة':'سنوات'}</option>`).join('')}</select></label><label>الوزن الفعلي (كغم)<input id="kw" type="number" inputmode="decimal" min="10" max="100" step="0.5" value="${esc(R.w)}" oninput="R.w=this.value;R.we=false;kUp()"></label></div><div id="kres">${kRes()}</div>`}
+function kRes(){
+ const a=kAge(),w=kW();
+ if(!a)return `<p class="${R.age?'dg':'mut'}">${R.age?'هذا القسم للأعمار من 4 إلى 14 سنة فقط.':'اختر عمر الطفل واكتب وزنه لتظهر الجرعات.'}</p>`;
+ const e=KWT[Math.floor(a)-4];
+ if(!w)return (R.w?'<p class="dg">الوزن المكتوب خارج المدى المقبول (10 إلى 100 كغم).</p>':'<p class="mut">اكتب وزن الطفل لتظهر الجرعات.</p>')+`<button class="sm kes" onclick="R.w='${e}';R.we=true;kUp(1)">لا يوجد ميزان؟ استخدم الوزن التقريبي للعمر (${e} كغم)</button>`;
+ let h='';
+ if(R.we)h+='<p class="wn">الوزن تقديري حسب العمر. زِن الطفل إن أمكن لتكون الجرعة أدق.</p>';
+ else if(w>e*1.45||w<e*.7)h+=`<p class="wn">الوزن غير معتاد لهذا العمر (المعتاد حوالي ${e} كغم). تأكد من الرقم قبل الوصف.</p>`;
+ if(w>=35)h+=`<label class="ck"><input type="checkbox"${kSw()?' checked':''} onchange="R.sw=this.checked;R.kf={};kUp()">يستطيع بلع الحبوب</label>`;
+ [0,1].forEach(g=>{h+=`<h5 class="kh">${g?'مضادات حيوية':'مسكنات'}</h5>`;
+  KID.forEach((q,i)=>{if(q.g!==g)return;
+   const b=cl(q.b),c=cl(q.w),o=kOpts(q,a,w),p=kPick(q,o);
+   h+=`<div class="cd dr${b.length?' off':''}"><b dir="ltr" class="kn">${q.n}</b>${b.length?`<p class="dg">محظور: يتعارض مع (${lab(b)})</p>`:`<label class="kf">الشكل والتركيز<select onchange="R.kf=R.kf||{};R.kf['${q.id}']=this.value;kUp()">${o.map(x=>`<option value="${x.k}"${x===p?' selected':''}>${x.s?'شراب':q.cap?'كبسول':'حبوب'} ${x.l}</option>`).join('')}</select></label><p class="kd">${kTxt(q,p,a,w)}</p>${c.length?`<p class="wn">تنبيه: توخَّ الحذر مع (${lab(c)})</p>`:''}${q.nt?`<p class="mut">${q.nt}</p>`:''}<button class="btn kb" onclick="kAdd(${i})">+ إضافة إلى الوصفة</button>`}</div>`})});
+ return h+'<p class="mut">الجرعات محسوبة بالوزن ومقرّبة للأسفل لأقرب نصف مل، ولا تتجاوز الحد الأعلى. راجعها قبل الإرسال.</p>'}
+/* full: 1 إعادة رسم الحقول أيضاً، 2 مثلها عدا حقل عمر الفلورايد لأن الكتابة تجري فيه، وبدونها النتائج فقط */
+function kUp(full){const k=$('#kid');if(k){if(full)k.innerHTML=kIn();else $('#kres').innerHTML=kRes();if(full===1)$('#flu').innerHTML=flIn();else $('#fres').innerHTML=fRes()}tUp();aBan();rxu()}
+function kMk(i){const q=KID[i],a=kAge(),w=kW();if(!a||!w||cl(q.b).length)return null;const p=kPick(q,kOpts(q,a,w));return {kid:i,ka:String(R.age),kw:w,n:kName(q,p),d:kTxt(q,p,a,w)}}
+function kAdd(i){
+ const it=kMk(i);if(!it)return;
+ const j=R.items.findIndex(x=>x.kid===i);
+ if(j>=0)R.items[j]=it;else R.items.push(it);
+ rxu();toast(j>=0?'حُدّثت الجرعة في الوصفة':'أُضيف إلى الوصفة ('+R.items.length+')')}
+function kRe(k){const it=kMk(R.items[k].kid);if(!it)return toast('أكمل العمر والوزن في وصفات الأطفال أولاً');R.items[k]=it;rxu();toast('أُعيد حساب الجرعة')}
+const kOld=it=>it.kid!=null&&(it.ka!==String(R.age)||it.kw!==kW());
+const badMsg=()=>R.items.some(tOld)?'تغيّر عمر المريض أو حالته، حدّث العلاج الموضعي أولاً':R.items.some(fOld)?'تغيّر عمر الطفل أو حالته، حدّث إرشادات الفلورايد أولاً':R.items.some(kOld)?'تغيّر عمر الطفل أو وزنه، أعد حساب الجرعة أولاً':'احذف الأدوية المحظورة لحالة المريض أولاً';
+/* القوائم المطوية: قائمة واحدة مفتوحة فقط */
+let GO=-1;
+function gTog(i){
+ GO=GO===i?-1:i;
+ document.querySelectorAll('.acc').forEach(e=>{const o=+e.dataset.g===GO;e.classList.toggle('o',o);e.querySelector('.ach').setAttribute('aria-expanded',o);e.querySelector('.acb').hidden=!o});
+ if(GO>=0){const e=document.querySelector('.acc.o'),t=e.getBoundingClientRect().top;if(t<70||t>innerHeight*.6)scrollTo(0,scrollY+t-80)}}
+const acc=(i,t,c,b)=>{const k=t.search(/[A-Za-z]/),x=k>0?t.slice(0,k).trim():t,y=k>0?t.slice(k):'';return `<div class="acc${GO===i?' o':''}" data-g="${i}"><button type="button" class="ach" aria-expanded="${GO===i}" onclick="gTog(${i})"><span class="act"><b>${x}</b>${y?`<small dir="ltr">${y}</small>`:''}</span><span class="acn">${c}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="acb"${GO===i?'':' hidden'}>${b}</div></div>`};
+const isKid=()=>{const a=parseFloat(R.age);return a>=0&&a<15};
+function aBan(){document.querySelectorAll('.aban').forEach(e=>e.hidden=!isKid())}
+const ABAN=()=>`<p class="dg aban"${isKid()?'':' hidden'}>عمر المريض أقل من 15 سنة، وهذه جرعات البالغين. استخدم «وصفات الأطفال».</p>`;
+/* إرشادات الفلورايد الوقائي (من أول سن حتى 14 سنة). مكملات الجهازية حسب جدول AAPD 2026 */
+const fAge=()=>{const a=parseFloat(R.age);return a>=.5&&a<15?a:0};
+const FSUP=(a,wt)=>wt==='lo'?(a<3?.25:a<6?.5:1):wt==='mid'?(a<3?0:a<6?.25:.5):0;
+const FLU=[
+{id:'paste',t:'معجون الأسنان بالفلورايد',ok:()=>1,mk:a=>{const p=a<3||(a<6&&!R.fr)?1000:1450;
+ return {n:'Fluoride Toothpaste '+p+' ppm',d:`${a<3?'مسحة رقيقة بحجم حبة الأرز':'كمية بحجم حبة البازلاء'} على الفرشاة مرتين يومياً (صباحاً وقبل النوم). ${a<3?'يفرّش الأهل للطفل ويمسحون الزائد':'يبصق الزائد ولا يشطف فمه بالماء بعد التفريش'}${a>=3&&a<7?'، بإشراف الأهل':''}`}}},
+{id:'rinse',t:'مضمضة الفلورايد اليومية',ok:a=>a>=6&&R.fs&&(R.fr||R.fo),mk:()=>({n:'Sodium Fluoride Mouthrinse 0.05% (225 ppm)',d:'مضمضة بـ 10 مل لمدة دقيقة واحدة ثم البصق، مرة واحدة يومياً ليلاً. لا يبلعها، ولا يأكل أو يشرب لمدة 30 دقيقة بعدها'})},
+{id:'gel',t:'جل أو معجون عالي الفلورايد',ok:a=>a>=6&&R.fs&&R.fr,mk:()=>({n:'Sodium Fluoride Gel 1.1% (5000 ppm)',d:'شريط رقيق على الفرشاة مرة واحدة يومياً قبل النوم بدل المعجون العادي، ثم يبصق ويشطف فمه بالماء. لا يأكل أو يشرب لمدة 30 دقيقة بعده. يُحفظ بعيداً عن الأطفال'})},
+{id:'sup',t:'مكمّل الفلورايد (قطرات أو حبوب مضغ)',ok:a=>R.fr&&FSUP(a,R.fw)>0,mk:a=>({n:`Sodium Fluoride ${FSUP(a,R.fw)} mg F (Drops / Chewable Tab.)`,d:`${FSUP(a,R.fw)} mg فلورايد مرة واحدة يومياً. لا تُضاعف الجرعة عند نسيانها. يُحفظ بعيداً عن الأطفال`})}
+];
+const fMk=i=>{const a=fAge(),q=FLU[i];if(!a||!q.ok(a))return null;const m=q.mk(a);return {flu:i,d0:m.n+m.d,n:m.n,d:m.d}};
+const fOld=it=>{if(it.flu==null)return false;const m=fMk(it.flu);return !m||m.d0!==it.d0};
+/* رسم الفرشاة وعليها الكمية المطلوبة */
+const fPic=a=>`<svg class="fpi" viewBox="0 0 150 56" role="img" aria-label="${a<3?'بحجم حبة الأرز':'بحجم حبة البازلاء'}"><rect x="62" y="34" width="86" height="9" rx="4.5" fill="#0E6B73"/><rect x="4" y="32" width="66" height="12" rx="6" fill="#0E6B73"/><g fill="#BFE3E6">${[10,18,26,34,42,50,58].map(x=>`<rect x="${x}" y="19" width="6" height="14" rx="1.5"/>`).join('')}</g>${a<3?'<ellipse cx="37" cy="17" rx="8" ry="2.600" fill="#C8431F"/>':'<circle cx="37" cy="12" r="8" fill="#C8431F"/>'}</svg>`;
+function flIn(){return `<label>عمر الطفل بالسنوات (نصف سنة = 0.5)<input type="number" inputmode="decimal" min="0.5" max="14" step="0.5" value="${esc(R.age)}" id="fag" oninput="R.age=this.value;R.sw=null;$('#rag').value=R.age;kUp(2)"></label><div id="fres">${fRes()}</div>`}
+function fRes(){
+ const a=fAge();
+ if(!a)return `<p class="${R.age?'dg':'mut'}">${R.age?'هذا القسم من عمر 6 أشهر إلى 14 سنة فقط.':'اكتب عمر الطفل لتظهر الإرشادات.'}</p>`;
+ const ck=(k,l)=>`<label class="ck"><input type="checkbox"${R[k]?' checked':''} onchange="R.${k}=this.checked;kUp()">${l}</label>`;
+ const card=(i,x)=>{const q=FLU[i],m=fMk(i);return `<div class="cd dr"><b>${q.t}</b>${x||''}<b dir="ltr" class="kn fn">${m.n}</b><p class="kd">${m.d}</p><button class="btn kb" onclick="fAdd(${i})">+ إضافة إلى الوصفة</button></div>`};
+ let h='<div class="hs">'+ck('fr','خطورة تسوس عالية')+(a>=6?ck('fo','تقويم أسنان')+ck('fs','يجيد المضمضة والبصق'):'')+'</div>'+card(0,`<div class="fpq">${fPic(a)}<span>${a<3?'حبة أرز':'حبة بازلاء'}</span></div>`);
+ if(a<6)h+='<p class="mut">المضمضة والجل عالي الفلورايد لا يُستعملان قبل عمر 6 سنوات.</p>';
+ else if(!(R.fr||R.fo))h+='<p class="mut">المضمضة تُوصف عند خطورة التسوس العالية أو وجود تقويم. حدّد الحالة أعلاه.</p>';
+ else if(!R.fs)h+='<p class="wn">حدّد «يجيد المضمضة والبصق» لتظهر المضمضة.</p>';
+ else h+=card(1)+(R.fr?card(2):'');
+ if(R.fr){
+  h+=`<div class="cd"><b>مكمّل الفلورايد (قطرات أو حبوب)</b><label>فلورايد ماء الشرب<select onchange="R.fw=this.value;kUp()">${[['','غير معروف'],['lo','أقل من 0.3 ppm'],['mid','من 0.3 إلى 0.6 ppm'],['hi','أكثر من 0.6 ppm']].map(([v,l])=>`<option value="${v}"${(R.fw||'')===v?' selected':''}>${l}</option>`).join('')}</select></label>${!R.fw?'<p class="mut">لا يُوصف المكمّل قبل معرفة نسبة الفلورايد في ماء الشرب.</p>':FSUP(a,R.fw)?'<p class="wn">احسب مصادر الفلورايد الأخرى أولاً (المياه المعبأة والمعجون) لتجنب التفلور.</p>':'<p class="dg">لا يحتاج الطفل إلى مكمّل بهذا العمر وهذه النسبة.</p>'}</div>`;
+  if(fMk(3))h+=card(3)}
+ return h}
+function fAdd(i){const it=fMk(i);if(!it)return;const j=R.items.findIndex(x=>x.flu===i);if(j>=0)R.items[j]=it;else R.items.push(it);rxu();toast(j>=0?'حُدّثت الإرشادات في الوصفة':'أُضيف إلى الوصفة ('+R.items.length+')')}
+function fRe(k){const it=fMk(R.items[k].flu);if(it)R.items[k]=it;else R.items.splice(k,1);rxu();toast(it?'حُدّثت الإرشادات':'حُذف لأنه لم يعد مناسباً للطفل')}
+/* العلاجات الموضعية للتقرحات الفموية.
+   dr: تذكير بعمل الدواء يظهر للطبيب على الشاشة فقط ولا يدخل في الوصفة أبداً.
+   f: الأشكال [الاسم في القائمة، الاسم في الوصفة، أقل عمر بالسنوات، طريقة الاستخدام للمريض حسب العمر] */
+const TGP=['تقرحات وترميم','فطريات الفم','مسكنات موضعية','مطهرات'];
+const E30=' لا تأكل أو تشرب لمدة 30 دقيقة بعده';
+const TOP=[
+{g:0,n:'Hyaluronic Acid',br:'Gengigel',b:'',w:'',
+ dr:'يكوّن طبقة واقية فوق القرحة ويرطّب النسيج، ويدعم ترميم المخاطية والتئام الجرح. لا يخدّر ولا يحتوي على كورتيزون.',
+ us:'القلاع، تقرحات الاحتكاك من التقويم أو الطقم، بعد القلع والزراعة. الجل لقرحة محددة، البخاخ للمناطق الخلفية، المضمضة للتقرحات المنتشرة.',
+ f:[['جل','Hyaluronic Acid Oral Gel',3,()=>'طبقة رقيقة مباشرة على مكان التقرح 3 إلى 4 مرات يومياً بعد الأكل وتنظيف الفم.'+E30],
+    ['بخاخ','Hyaluronic Acid Oral Spray',3,()=>'رشّ مباشرة على مكان التقرح 3 إلى 4 مرات يومياً بعد الأكل.'+E30],
+    ['مضمضة','Hyaluronic Acid Mouthwash',7,()=>'مضمضة بـ 10 مل لمدة دقيقة إلى دقيقتين ثم البصق، 3 إلى 4 مرات يومياً بعد الأكل.'+E30]]},
+{g:0,n:'Triamcinolone Acetonide 0.1%',br:'Kenalog in Orabase',b:'',w:'preg',
+ dr:'كورتيزون موضعي يثبّط الالتهاب المناعي فيقلل الألم وحجم القرحة، والقاعدة اللاصقة تغطيها وتثبّت الدواء عليها.',
+ us:'القلاع (Aphthous) والتقرحات الالتهابية غير المعدية.',
+ al:'ممنوع في الهربس والفطريات والالتهاب البكتيري. إذا لم تتحسن القرحة خلال 7 أيام أعد التشخيص.',
+ f:[['معجون فموي لاصق','Triamcinolone Acetonide Oral Paste 0.1%',0,()=>'تُجفف القرحة برفق بقطنة، ثم توضع طبقة رقيقة باللمس دون فرك، 2 إلى 3 مرات يومياً بعد الأكل، وأهمها قبل النوم. راجع الطبيب إذا لم تتحسن خلال 7 أيام']]},
+{g:1,n:'Miconazole 2%',br:'Daktarin Oral Gel',b:'blood',w:'preg',
+ dr:'مضاد فطريات من مجموعة الأزول، يوقف تصنيع الإرغوستيرول في غشاء الفطر، وله أثر على بعض البكتيريا الموجبة.',
+ us:'فطريات الفم واللسان، التهاب الفم تحت الطقم، التهاب زوايا الفم.',
+ al:'ممنوع مع الوارفارين (خطر نزف). اسأل أيضاً عن أدوية السكري الفموية والفينيتوين والستاتين. خطر اختناق عند الرضّع.',
+ f:[['جل فموي','Miconazole Oral Gel 2%',.34,a=>a&&a<2?'1.25 مل (ربع ملعقة القياس) 4 مرات يومياً بعد الأكل، تُقسّم إلى كميات صغيرة وتوزّع بإصبع نظيف على المكان المصاب، ولا توضع في آخر الفم. يستمر أسبوعاً بعد اختفاء الأعراض':'2.5 مل (نصف ملعقة القياس) 4 مرات يومياً بعد الأكل، توزّع داخل الفم وتبقى أطول وقت ممكن قبل البلع. يستمر أسبوعاً بعد اختفاء الأعراض']]},
+{g:1,n:'Nystatin 100,000 IU/ml',br:'Mycostatin',b:'',w:'',
+ dr:'مضاد فطريات من مجموعة البوليين، يرتبط بالإرغوستيرول ويثقب غشاء الفطر. لا يُمتص تقريباً، فهو البديل عند من يأخذ مميعات الدم.',
+ us:'فطريات الفم عند الرضّع والأطفال والبالغين.',
+ f:[['معلق فموي','Nystatin Oral Suspension 100,000 IU/ml',0,a=>(a&&a<12?'1 إلى 2 مل':'4 إلى 6 مل')+' 4 مرات يومياً بعد الأكل، '+(a&&a<2?'تُقطّر نصفها على كل جهة من الفم':'تُمرّر داخل الفم وتبقى أطول وقت ممكن ثم تُبلع')+'. يستمر 48 ساعة بعد اختفاء الأعراض']]},
+{g:2,n:'Benzydamine 0.15%',br:'Tantum Verde',b:'',w:'preg',
+ dr:'مضاد التهاب غير ستيرويدي موضعي مع أثر مخدّر سطحي خفيف، يقلل الألم والالتهاب دون أن يعالج سبب القرحة.',
+ us:'ألم التقرحات والتهاب الفم الحاد، ويفيد قبل الأكل.',
+ al:'المضمضة لا تُعطى لعمر 12 سنة فأقل. احذر عند حساسية الأسبرين أو الربو.',
+ f:[['بخاخ','Benzydamine Oral Spray 0.15%',6,a=>(a&&a<12?'4 بخات':'4 إلى 8 بخات')+' على مكان الألم كل ساعة ونصف إلى 3 ساعات عند الحاجة'],
+    ['مضمضة','Benzydamine Mouthwash 0.15%',13,()=>'مضمضة بـ 15 مل ثم البصق، كل ساعة ونصف إلى 3 ساعات عند الحاجة. لا تُبلع']]},
+{g:2,n:'Choline Salicylate 8.7%',br:'Bonjela',b:'',w:'preg blood',
+ dr:'ساليسيلات موضعي يثبّط البروستاغلاندين فيخفف الألم والالتهاب.',
+ us:'ألم القرحة المفردة وتقرحات الطقم.',
+ al:'ممنوع تحت 16 سنة (متلازمة راي) وعند حساسية الأسبرين.',
+ f:[['جل','Choline Salicylate Oral Gel 8.7%',16,()=>'كمية قليلة على مكان الألم بإصبع نظيف عند الحاجة، على ألا تقل المدة بين مرة وأخرى عن 3 ساعات']]},
+{g:3,n:'Chlorhexidine',br:'Corsodyl',b:'',w:'',
+ dr:'مطهر واسع الطيف يخرّب غشاء البكتيريا ويلتصق بالأنسجة فيستمر أثره ساعات. يمنع التلوث الثانوي للقرحة.',
+ us:'التقرحات المتكررة، بعد الجراحة، التهاب اللثة، حول الزرعات. الجل أفضل للمكان المحدود لأنه أقل تصبيغاً.',
+ al:'يصبغ الأسنان مع طول الاستعمال، ومعجون الأسنان يضعف عمله. تحت 12 سنة حسب تقديرك. اسأل عن حساسية سابقة منه.',
+ f:[['جل 1%','Chlorhexidine Gel 1%',6,()=>'يوضع على مكان التقرح بإصبع نظيف أو قطنة لمدة دقيقة، مرة إلى مرتين يومياً في وقت مختلف عن تفريش الأسنان. يستمر يومين بعد الشفاء'],
+    ['بخاخ 0.2%','Chlorhexidine Oral Spray 0.2%',6,()=>'رشّ على مكان التقرح مرتين يومياً، بحد أقصى 12 بخة في المرة، في وقت مختلف عن تفريش الأسنان'],
+    ['مضمضة 0.2%','Chlorhexidine Mouthwash 0.2%',6,()=>'مضمضة بـ 10 مل لمدة دقيقة ثم البصق، مرتين يومياً في وقت مختلف عن تفريش الأسنان. لا تُبلع']]}
+];
+let TPF=-1;
+const tAge=()=>{const a=parseFloat(R.age);return a>0?a:0};
+const tFs=q=>{const a=tAge();return q.f.map((f,k)=>k).filter(k=>!a||a>=q.f[k][2])};
+const tPk=(i)=>{const l=tFs(TOP[i]),s=(R.tf||{})[i];return l.includes(s)?s:l[0]};
+function tMk(i,k){const q=TOP[i];if(k==null||cl(q.b).length||!tFs(q).includes(k))return null;const f=q.f[k],d=f[3](tAge());return {top:i,tk:k,d0:f[1]+d,n:f[1],d}}
+const tOld=it=>{if(it.top==null)return false;const m=tMk(it.top,it.tk);return !m||m.d0!==it.d0};
+function tRes(){
+ const a=tAge();
+ return `<div class="tch">${['الكل'].concat(TGP).map((g,i)=>`<button type="button" class="sm${TPF===i-1?' on':''}" aria-pressed="${TPF===i-1}" onclick="TPF=${i-1};tUp()">${g}</button>`).join('')}</div>`+(a?'':'<p class="wn">لم يُكتب العمر، فالجرعات هنا للبالغين. اكتب عمر المريض أعلى الصفحة إذا كان طفلاً.</p>')+TOP.map((q,i)=>{
+  if(TPF>=0&&q.g!==TPF)return '';
+  const b=cl(q.b),c=cl(q.w),l=tFs(q),k=tPk(i),m=tMk(i,k);
+  return `<div class="cd dr"><b dir="ltr" class="kn">${q.n}</b><small class="mut tbr" dir="ltr">${q.br}</small><div class="tdr"><b>تذكير للطبيب <span>لا يظهر في الوصفة</span></b><p><b>عمله:</b> ${q.dr}</p><p><b>يُستخدم في:</b> ${q.us}</p>${q.al?`<p class="tal"><b>انتبه:</b> ${q.al}</p>`:''}</div>${b.length?`<p class="dg">محظور: يتعارض مع (${lab(b)})</p>`:!m?`<p class="dg">غير مناسب لعمر المريض (${esc(R.age)})</p>`:`<label class="kf">الشكل<select onchange="R.tf=R.tf||{};R.tf[${i}]=+this.value;tUp()">${l.map(x=>`<option value="${x}"${x===k?' selected':''}>${q.f[x][0]}</option>`).join('')}</select></label><p class="mut tpt">يُكتب للمريض في الوصفة:</p><p class="kd">${m.d}</p>${c.length?`<p class="wn">تنبيه: توخَّ الحذر مع (${lab(c)})</p>`:''}<button class="btn kb" onclick="tAdd(${i})">+ إضافة إلى الوصفة</button>`}</div>`}).join('')}
+function tUp(){const e=$('#topb');if(e)e.innerHTML=tRes()}
+function tAdd(i){const it=tMk(i,tPk(i));if(!it)return;const j=R.items.findIndex(x=>x.top===i&&x.tk===it.tk);if(j>=0)R.items[j]=it;else R.items.push(it);rxu();toast(j>=0?'حُدّث العلاج في الوصفة':'أُضيف إلى الوصفة ('+R.items.length+')')}
+function tRe(k){const o=R.items[k],it=tMk(o.top,o.tk);if(it)R.items[k]=it;else R.items.splice(k,1);rxu();toast(it?'حُدّثت طريقة الاستخدام':'حُذف لأنه لا يناسب المريض')}
 function vRx(){
  const dl=gi=>ALLD().map((d,i)=>[d,i]).filter(([d])=>d[0]===gi).map(([d,i])=>{const b=cl(d[3]),w=cl(d[4]);return `<div class="cd dr${b.length?' off':''}"><div class="row"><div><b dir="ltr">${esc(d[1])}</b><p class="mut">${esc(d[2])}</p>${b.length?`<p class="dg">محظور: يتعارض مع (${lab(b)})</p>`:w.length?`<p class="wn">تنبيه: توخَّ الحذر مع (${lab(w)})</p>`:''}</div><button class="sm"${b.length?' disabled':''} onclick="addRx(${i})">+ إضافة</button></div></div>`}).join('');
- return `<h2>الوصفة الطبية</h2><div class="rxg"><div><div class="cd"><div class="th"><label>اسم المريض<input value="${esc(R.name)}" oninput="R.name=this.value;pp()"></label><label>العمر<input type="number" value="${esc(R.age)}" oninput="R.age=this.value;pp()"></label><label>رقم الهاتف<input type="tel" dir="ltr" value="${esc(R.phone)}" oninput="R.phone=this.value"></label><label>التاريخ<input type="date" value="${R.date}" oninput="R.date=this.value;pp()"></label></div><div class="hs"><b>حالة المريض (حدّدها قبل اختيار الدواء)</b>${R.hx?`<p class="dg">ملاحظة من ملف المريض: ${esc(R.hx)}</p>`:''}<br>${CD.map(([k,l])=>`<label class="ck"><input type="checkbox"${R.c[k]?' checked':''} onchange="R.c.${k}=this.checked;r()">${l}</label>`).join('')}</div></div>${GP.map((g,gi)=>`<h4>${g}</h4>`+dl(gi)).join('')}</div><div id="rxl">${rxl()}</div></div>`}
+ return `<h2>الوصفة الطبية</h2><div class="rxg"><div><div class="cd"><div class="th"><label>اسم المريض<input value="${esc(R.name)}" oninput="R.name=this.value;pp()"></label><label>العمر<input type="number" value="${esc(R.age)}" id="rag" oninput="R.age=this.value;R.sw=null;kUp(1)"></label><label>رقم الهاتف<input type="tel" dir="ltr" value="${esc(R.phone)}" oninput="R.phone=this.value"></label><label>التاريخ<input type="date" value="${R.date}" oninput="R.date=this.value;pp()"></label></div><div class="hs"><b>حالة المريض (حدّدها قبل اختيار الدواء)</b>${R.hx?`<p class="dg">ملاحظة من ملف المريض: ${esc(R.hx)}</p>`:''}<br>${CD.map(([k,l])=>`<label class="ck"><input type="checkbox"${R.c[k]?' checked':''} onchange="R.c.${k}=this.checked;r()">${l}</label>`).join('')}</div></div><h4>اختر نوع العلاج</h4>${GP.map((g,gi)=>acc(gi,g,ALLD().filter(d=>d[0]===gi).length,(gi===2||gi===3?'':ABAN())+dl(gi))).join('')}${acc(97,'العلاجات الموضعية للتقرحات الفموية Topical Oral',TOP.length,`<div id="topb">${tRes()}</div>`)}${acc(99,'وصفات الأطفال (4–14 سنة) Pediatric',KID.length,`<div id="kid">${kIn()}</div>`)}${acc(98,'إرشادات الفلورايد الوقائي Fluoride',FLU.length,`<div id="flu">${flIn()}</div>`)}</div><div id="rxl">${rxl()}</div></div>`}
 function rxl(){
- return '<h4>الوصفة</h4>'+(R.items.map((it,k)=>`<div class="cd${bad(it)?' off2':''}"><label>الدواء<input dir="ltr" value="${esc(it.n)}" oninput="R.items[${k}].n=this.value;pp()"></label><label>الجرعة<textarea rows="2" oninput="R.items[${k}].d=this.value;pp()">${esc(it.d)}</textarea></label>${bad(it)?'<p class="dg">يتعارض مع حالة المريض، احذفه قبل التصدير</p>':''}<button class="sm g" onclick="rmRx(${k})">حذف</button></div>`).join('')||'<p class="em">لم تُضف أدوية بعد.</p>')+`<label>ملاحظات وتعليمات إضافية<textarea rows="2" oninput="R.note=this.value;pp()">${esc(R.note)}</textarea></label><div class="row"><h4>المعاينة</h4><button class="sm" onclick="rxDesign()">🎨 تصميم شكل الوصفة</button></div><div class="pw" id="pw"><div id="pz"></div></div><div class="cd acts"><b>إرسال الوصفة أو طباعتها</b><div class="ag"><button class="ab2 wa" onclick="rxWa()"><span>💬</span>إرسال عبر واتساب<small>رسالة نصية بالأدوية والجرعات</small></button><button class="ab2" onclick="pdf()"><span>🖨</span>طباعة عادية<small>ملف PDF بورقة العيادة A4</small></button><button class="ab2" onclick="prn()"><span>🧾</span>طباعة صغيرة WalkPrint<small>صورة بعرض الشريط</small></button></div><div class="row2"><label class="inl">مقاس الطابعة الصغيرة<select id="psz"><option value="80">80 مم</option><option value="58">58 مم</option><option value="148">A5</option></select></label><button class="btn s" onclick="slipPdf()">PDF للطابعة الصغيرة</button><button class="btn s" onclick="clrRx()">وصفة جديدة</button></div></div>`}
+ return '<h4>الوصفة</h4>'+(R.items.map((it,k)=>`<div class="cd${bad(it)?' off2':''}"><label>الدواء<input dir="ltr" value="${esc(it.n)}" oninput="R.items[${k}].n=this.value;pp()"></label><label>الجرعة<textarea rows="2" oninput="R.items[${k}].d=this.value;pp()">${esc(it.d)}</textarea></label>${bad(it)?(it.top!=null?`<p class="dg">تغيّر عمر المريض أو حالته بعد إضافة هذا العلاج</p><button class="sm" onclick="tRe(${k})">تحديث العلاج</button> `:it.flu!=null?`<p class="dg">تغيّر عمر الطفل أو حالته بعد إضافة هذا الإرشاد</p><button class="sm" onclick="fRe(${k})">تحديث الإرشاد</button> `:it.kid!=null&&!cl(KID[it.kid].b).length?`<p class="dg">تغيّر عمر الطفل أو وزنه بعد إضافة هذا الدواء</p><button class="sm" onclick="kRe(${k})">إعادة حساب الجرعة</button> `:'<p class="dg">يتعارض مع حالة المريض، احذفه قبل التصدير</p>'):''}<button class="sm g" onclick="rmRx(${k})">حذف</button></div>`).join('')||'<p class="em">لم تُضف أدوية بعد.</p>')+`<label>ملاحظات وتعليمات إضافية<textarea rows="2" oninput="R.note=this.value;pp()">${esc(R.note)}</textarea></label><div class="row"><h4>المعاينة</h4><button class="sm" onclick="rxDesign()">🎨 تصميم شكل الوصفة</button></div><div class="pw" id="pw"><div id="pz"></div></div><div class="cd acts"><b>إرسال الوصفة أو طباعتها</b><div class="ag"><button class="ab2 wa" onclick="rxWa()"><span>💬</span>إرسال عبر واتساب<small>رسالة نصية بالأدوية والجرعات</small></button><button class="ab2" onclick="pdf()"><span>🖨</span>طباعة عادية<small>ملف PDF بورقة العيادة A4</small></button><button class="ab2" onclick="prn()"><span>🧾</span>طباعة صغيرة WalkPrint<small>صورة بعرض الشريط</small></button></div><div class="row2"><label class="inl">مقاس الطابعة الصغيرة<select id="psz"><option value="80">80 مم</option><option value="58">58 مم</option><option value="148">A5</option></select></label><button class="btn s" onclick="slipPdf()">PDF للطابعة الصغيرة</button><button class="btn s" onclick="clrRx()">وصفة جديدة</button></div></div>`}
 function pp(){
  const w=$('#pw'),z=$('#pz');if(!w||!z)return;
  z.innerHTML=paper();
@@ -1513,7 +1681,7 @@ function slW(){const v=$('#psz').value;return v==='148'?'148mm':v+'mm'}
 function slOk(){
  if(!R.name.trim()){toast('اكتب اسم المريض');return false}
  if(!R.items.length){toast('أضف دواءً أولاً');return false}
- if(R.items.some(bad)){toast('احذف الأدوية المحظورة لحالة المريض أولاً');return false}
+ if(R.items.some(bad)){toast(badMsg());return false}
  return true;
 }
 function rxWa(){
@@ -1565,7 +1733,7 @@ async function slipPdf(){
 async function pdf(){
  if(!R.name.trim())return toast('اكتب اسم المريض');
  if(!R.items.length)return toast('أضف دواءً أولاً');
- if(R.items.some(bad))return toast('احذف الأدوية المحظورة لحالة المريض أولاً');
+ if(R.items.some(bad))return toast(badMsg());
  if(!window.html2canvas||!window.jspdf)return toast('مكتبة PDF لم تُحمَّل، حدّث الصفحة');
  const D=await DL();
  if(!D)return toast('تحميل الملفات غير متاح هنا');
@@ -2052,7 +2220,7 @@ async function boot(){
 }
 
 /* التحديث التلقائي */
-const APPV='1.6.1',CHG=['إصلاح تسجيل الدخول لمن لم يعلّم مربع Google Drive في صفحة كوكل: رسالة واضحة وزر يعيد طلب الإذن','تصميم جديد بواجهتين: على التابلت قائمة جانبية ثابتة بكل الأقسام مع بطاقات وجدول، وعلى الهاتف شريط سفلي وبطاقات أقسام وقائمة مرضى مرتبة','بطاقات سريعة: عدد المرضى ودخل اليوم ومواعيد اليوم (الدخل يبقى مخفياً إذا كان القسم مقفلاً)','زر ⋮ بجانب كل مريض يجمع: الملف والوصفة وواتساب والحذف','اختيار الشهر أو السنة من زر الفلتر بجانب البحث','الجداول المالية تظهر على الهاتف كبطاقات بدون سحب يميناً ويساراً','خانات شهرية وسنوية للمرضى في ملف المرضى وكل الأقسام: كل شهر في خانته، والأشهر تتجمع داخل سنتها تلقائياً، والمريض يظهر في كل شهر راجع فيه بملف واحد','البحث يجد المريض في كل الأشهر والسنوات ويعرض خانته','الدخل والديون والملخص موزّعة على الأشهر والسنوات مع ملخص سنوي','استيراد المرضى من ملف Excel من برنامج آخر، أو من نموذج جاهز للعيادات التي تعمل بالأوراق (قسم الأرشفة)، مع مراجعة قبل الحفظ وإمكانية التراجع','الديون السابقة المستوردة منفصلة، ولا تدخل في الدخل إلا عند تسديدها','إصلاح عمود المتبقي الذي كان يظهر مقصوصاً','المتبقي يُفصل إلى «دين» عن العمل المنجز فعلاً و«باقي العلاج» الذي لم يُنجز بعد، وزر «إيقاف العلاج» عندما لا يُكمل المريض فيُلغى باقي المبلغ','زر المزامنة أصبح صغيراً ومرتباً، ويختفي عند فتح القوائم حتى لا يغطي الخيارات','عبارة جديدة أسفل اسم العيادة: توكل على الله واستعن بالله ولا تعجز!','تعديل اسم المريض أو رقمه أو عمره أو تاريخه المرضي من ملفه مرة واحدة لكل علاجاته، ودمج تلقائي عند تطابق الاسم والرقم','تنبيه للمرضى بنفس رقم الهاتف وبأسماء مختلفة (خطأ في كتابة الاسم) مع زر دمج','ملف المريض الموحّد: قسم «المرضى» يجمع كل علاجات المريض من جميع الأقسام في ملف واحد، ويميّز بين المرضى المتشابهين بالاسم برقم الهاتف مع مجموع التكلفة والمدفوع والمتبقي','عند إضافة مريض يظهر اقتراح بالمرضى المسجّلين، وبضغطة تُنقل معلوماته بدون إعادة كتابة، ويمكن إضافة علاج جديد له من ملفه مباشرة','توحيد المعلومات: تعديل الهاتف أو العمر أو التاريخ المرضي في أي علاج يُحدَّث في كل علاجات المريض','التسديد الموحّد: مبلغ واحد يتوزّع تلقائياً على علاجات المريض المتبقية ويُسجَّل في الدخل اليومي','قفل الأقسام أصبح اختيارياً: تشغيله أو إيقافه، واختيار الأقسام المقفلة، ومدة القفل التلقائي','رمز القفل مرتبط بحساب كوكل: يُنقل مع بياناتك إلى أجهزتك الأخرى، ويمكن تعيين رمز جديد في أي وقت بتأكيد حسابك بدون الرمز القديم','لم يعد المتصفح يعرض «استخدام كلمة المرور المحفوظة» عند إدخال الرمز','مزامنة الأجهزة: ما تُدخله على الهاتف يظهر على التابلت أو جهاز الاستقبال تلقائياً عند توفر الإنترنت','تخصيص البرنامج من «تطوير النظام»: إضافة أقسام جديدة وتغيير أسماء الأقسام وحقول إضافية وقوائم اختيار ونصوص رسائل واتساب'];let upT=Date.now();
+const APPV='1.7.0',CHG=['الوصفة: الأدوية مطوية تحت كل قسم، وفتح قسم يغلق الآخر','وصفات الأطفال (4–14 سنة): جرعة الشراب أو الحبوب محسوبة بالوزن','إرشادات الفلورايد الوقائي حسب عمر الطفل وخطورة التسوس','العلاجات الموضعية للتقرحات الفموية: تذكير بعمل الدواء للطبيب فقط، وطريقة الاستخدام للمريض في الوصفة','إصلاح تسجيل الدخول لمن لم يعلّم مربع Google Drive في صفحة كوكل: رسالة واضحة وزر يعيد طلب الإذن','تصميم جديد بواجهتين: على التابلت قائمة جانبية ثابتة بكل الأقسام مع بطاقات وجدول، وعلى الهاتف شريط سفلي وبطاقات أقسام وقائمة مرضى مرتبة','بطاقات سريعة: عدد المرضى ودخل اليوم ومواعيد اليوم (الدخل يبقى مخفياً إذا كان القسم مقفلاً)','زر ⋮ بجانب كل مريض يجمع: الملف والوصفة وواتساب والحذف','اختيار الشهر أو السنة من زر الفلتر بجانب البحث','الجداول المالية تظهر على الهاتف كبطاقات بدون سحب يميناً ويساراً','خانات شهرية وسنوية للمرضى في ملف المرضى وكل الأقسام: كل شهر في خانته، والأشهر تتجمع داخل سنتها تلقائياً، والمريض يظهر في كل شهر راجع فيه بملف واحد','البحث يجد المريض في كل الأشهر والسنوات ويعرض خانته','الدخل والديون والملخص موزّعة على الأشهر والسنوات مع ملخص سنوي','استيراد المرضى من ملف Excel من برنامج آخر، أو من نموذج جاهز للعيادات التي تعمل بالأوراق (قسم الأرشفة)، مع مراجعة قبل الحفظ وإمكانية التراجع','الديون السابقة المستوردة منفصلة، ولا تدخل في الدخل إلا عند تسديدها','إصلاح عمود المتبقي الذي كان يظهر مقصوصاً','المتبقي يُفصل إلى «دين» عن العمل المنجز فعلاً و«باقي العلاج» الذي لم يُنجز بعد، وزر «إيقاف العلاج» عندما لا يُكمل المريض فيُلغى باقي المبلغ','زر المزامنة أصبح صغيراً ومرتباً، ويختفي عند فتح القوائم حتى لا يغطي الخيارات','عبارة جديدة أسفل اسم العيادة: توكل على الله واستعن بالله ولا تعجز!','تعديل اسم المريض أو رقمه أو عمره أو تاريخه المرضي من ملفه مرة واحدة لكل علاجاته، ودمج تلقائي عند تطابق الاسم والرقم','تنبيه للمرضى بنفس رقم الهاتف وبأسماء مختلفة (خطأ في كتابة الاسم) مع زر دمج','ملف المريض الموحّد: قسم «المرضى» يجمع كل علاجات المريض من جميع الأقسام في ملف واحد، ويميّز بين المرضى المتشابهين بالاسم برقم الهاتف مع مجموع التكلفة والمدفوع والمتبقي','عند إضافة مريض يظهر اقتراح بالمرضى المسجّلين، وبضغطة تُنقل معلوماته بدون إعادة كتابة، ويمكن إضافة علاج جديد له من ملفه مباشرة','توحيد المعلومات: تعديل الهاتف أو العمر أو التاريخ المرضي في أي علاج يُحدَّث في كل علاجات المريض','التسديد الموحّد: مبلغ واحد يتوزّع تلقائياً على علاجات المريض المتبقية ويُسجَّل في الدخل اليومي','قفل الأقسام أصبح اختيارياً: تشغيله أو إيقافه، واختيار الأقسام المقفلة، ومدة القفل التلقائي','رمز القفل مرتبط بحساب كوكل: يُنقل مع بياناتك إلى أجهزتك الأخرى، ويمكن تعيين رمز جديد في أي وقت بتأكيد حسابك بدون الرمز القديم','لم يعد المتصفح يعرض «استخدام كلمة المرور المحفوظة» عند إدخال الرمز','مزامنة الأجهزة: ما تُدخله على الهاتف يظهر على التابلت أو جهاز الاستقبال تلقائياً عند توفر الإنترنت','تخصيص البرنامج من «تطوير النظام»: إضافة أقسام جديدة وتغيير أسماء الأقسام وحقول إضافية وقوائم اختيار ونصوص رسائل واتساب'];let upT=Date.now();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{})}
 async function upChk(man){
  const um=t=>{const e=document.getElementById('upm');if(e&&man)e.textContent=t};
