@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="عيادتي">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="1.8.0">
+<meta name="app-version" content="1.9.0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>عيادتي</title>
 <meta name="theme-color" content="#0E6B73">
@@ -56,13 +56,24 @@ th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line);whi
 th{color:var(--mut);font-weight:600}
 tbody tr[onclick]{cursor:pointer}
 .tot td{font-weight:700;background:var(--bg)}
-.pal{margin:8px 0}
-.pr{display:flex;align-items:center;gap:2px;margin:0;padding:6px 0}
-.pal .pr:first-child{border-bottom:2px solid var(--ink)}
-.pr button{flex:1;min-width:0;height:34px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:600 13px inherit;padding:0}
-.pr button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
-.pr i{align-self:stretch;border-left:2px solid var(--ink);margin:0 3px}
-.ql{font-size:11px;color:var(--mut);width:22px;text-align:center}
+/* مخطط الأسنان المرسوم: دائمي ولبني */
+.tcm{display:flex;gap:6px;margin:8px 0}
+.tcm button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;padding:4px;cursor:pointer}
+.tcm button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.tcp{background:#0B1526;border-radius:14px;padding:10px 6px;margin:8px 0;color:#DCE6FF}
+.tcx{max-width:560px;margin:0 auto;position:relative}
+.tcx:before{content:"";position:absolute;top:18px;bottom:18px;left:50%;border-left:1px solid #48597A}
+.tch2{display:flex;justify-content:space-between;font-size:11.5px;color:#A9B8D6;padding:0 4px}
+.tcr{display:flex;align-items:flex-end}.tcr.lo{align-items:flex-start}
+.tcr+.tcr.lo.f{border-top:1px solid #48597A;margin-top:5px;padding-top:5px}
+.tcr button{min-width:0;border:0;background:none;padding:4px 0;margin:0;color:#DCE6FF;font:inherit;font-weight:700;font-size:13px;line-height:20px;cursor:pointer;display:flex;flex-direction:column;align-items:center;border-radius:8px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.tcr.lo button{flex-direction:column-reverse}
+.tcr svg{display:block;width:100%;height:auto;fill:#AFC4F8}.tcr.mk svg{fill:#F6DFA6}.tcr.mk button{color:#F6DFA6}
+.tcr span{min-width:18px;border-radius:9px;text-align:center}
+.tcr button.on svg{fill:#FF7A45}.tcr button.on span{background:#FF7A45;color:#1B0D05}
+.tcr button:focus-visible{outline:2px solid #fff}
+.tcs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.tcs button{min-height:40px;border:1px solid var(--line);border-radius:20px;background:var(--soft);color:var(--ink);font:inherit;font-weight:700;padding:4px 12px;cursor:pointer}
 .gr{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .gr img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 #sh{display:none;position:fixed;inset:0;z-index:20}#sh.o{display:block}
@@ -459,10 +470,40 @@ function saveE(){
  if(!E.phone&&ptSame(nmN(E.name))>1)toast('⚠ يوجد أكثر من مريض بهذا الاسم، أضف رقم الهاتف ليُربط العلاج بملف صاحبه');
 }
 /* نافذة المريض */
-function pal(){
- const q=(c,rv)=>{const n=[1,2,3,4,5,6,7,8];if(rv)n.reverse();return n.map(i=>{const id=c+i;return `<button class="${E.teeth.includes(id)?'on':''}" onclick="tg('${id}')">${i}</button>`}).join('')};
- return `<div class="pal" dir="ltr"><div class="pr"><span class="ql">UR</span>${q('UR',1)}<i></i>${q('UL')}<span class="ql">UL</span></div><div class="pr"><span class="ql">LR</span>${q('LR',1)}<i></i>${q('LL')}<span class="ql">LL</span></div></div><p class="mut">Right = أيمن، Left = أيسر. المحدد: ${E.teeth.join('، ')||'—'}</p>`}
-function tg(id){const i=E.teeth.indexOf(id);i<0?E.teeth.push(id):E.teeth.splice(i,1);ed()}
+/* مخطط الأسنان: أشكال الأسنان، الدائمية بالأرقام 1–8 واللبنية بالحروف A–E.
+   كل شكل مرسوم والتاج للأعلى والجذر للأسفل للجهة اليسرى، ويُقلب للفك العلوي وللجهة اليمنى. [العرض، الارتفاع، المسار] */
+const TS=(()=>{
+ const I='M4 6C4 3 8 3 15 3S26 3 26 6C27 20 25 30 23 38C23 58 21 80 18 94C17 98 14 98 13 94C10 78 7 56 7 38C4 28 3 18 4 6Z',
+ C='M13 2C17 4 23 9 24 15C25 25 22 33 21 41C21 62 19 84 16 96C15 99 13 99 12 96C9 82 6 62 6 41C4 32 2 24 3 15C5 9 10 4 13 2Z',
+ P='M7 5C10 2 12 6 13 6C15 6 17 3 20 6C25 11 25 22 22 32C21 48 21 68 18 90C17 95 14 95 13 90C10 68 6 48 5 34C1 24 1 10 7 5Z',
+ K='M5 8C8 1 14 4 17 6C20 8 23 8 25 6C29 2 36 3 38 9C41 18 39 27 37 35',
+ U=K+'C39 50 41 66 40 81C39 87 36 87 35 82C33 71 31 60 29 53C28 64 27 78 25 90C24 95 21 95 20 90C18 78 17 64 15 53C13 62 12 74 10 83C9 88 5 88 5 82C4 66 5 50 5 36C2 27 2 16 5 8Z',
+ L=K+'C39 52 40 72 38 88C37 94 33 94 32 88C30 72 27 60 23 52C22 49 20 49 19 52C17 62 17 76 14 88C13 94 9 94 8 88C5 72 4 52 5 36C2 27 2 16 5 8Z',
+ D='M6 8C9 2 15 4 18 6C21 8 24 7 27 5C32 2 38 4 40 9C43 18 42 25 37 31C40 42 45 56 43 72C42 77 39 77 38 73',
+ W='C2 25 2 17 6 8Z',
+ DU=D+'C36 58 33 47 30 43C29 54 27 64 25 72C24 76 21 76 20 72C18 64 16 54 15 43C12 47 9 58 7 73C6 77 3 77 2 72C0 56 4 42 7 31'+W,
+ DL=D+'C35 58 30 46 24 42C23 41 21 41 20 42C15 46 10 58 7 73C6 77 3 77 2 72C0 56 4 42 7 31'+W;
+ const s=(w,h,p,W0,H0)=>[w,h,p,w/W0,h/H0],b={3:s(28,104,C,27,101),4:s(26,94,P,26,97),5:s(26,95,P,26,97)};
+ return {
+  U:{1:s(31,96,I,30,100),2:s(25,92,I,30,100),...b,6:s(43,94,U,43,97),7:s(40,91,U,43,97),8:s(36,82,U,43,97),A:s(32,68,I,30,100),B:s(28,66,I,30,100),C:s(31,76,C,27,101),D:s(42,69,DU,45,79),E:s(47,75,DU,45,79)},
+  L:{1:s(24,86,I,30,100),2:s(26,90,I,30,100),...b,6:s(45,92,L,43,97),7:s(43,89,L,43,97),8:s(39,80,L,43,97),A:s(28,64,I,30,100),B:s(29,66,I,30,100),C:s(31,73,C,27,101),D:s(44,69,DL,45,79),E:s(48,75,DL,45,79)}}})();
+const TQ={UR:'علوي أيمن',UL:'علوي أيسر',LR:'سفلي أيمن',LL:'سفلي أيسر'},isMk=id=>/^[UL][RL][A-E]$/.test(id),TM=new WeakMap();
+function tMode(){
+ let m=TM.get(E);
+ if(!m){const a=parseFloat(E.age);m=!(a>=0)||a>=13?'p':a<6?'m':'x'}
+ return m}
+function tSet(m){TM.set(E,m);palUp()}
+function tRow(j,mk,mix){
+ const N=mk?['A','B','C','D','E']:[1,2,3,4,5,6,7,8],S=TS[j],half=N.reduce((a,n)=>a+S[n][0],0),pad=mk&&mix?Math.max(0,[1,2,3,4,5,6,7,8].reduce((a,n)=>a+S[n][0],0)-half):0;
+ const c=(q,n)=>{const id=q+n,[w,h,p,sx,sy]=S[n],on=E.teeth.includes(id),r=q[1]==='R',u=j==='U';
+  return `<button type="button" class="${on?'on':''}" style="flex:${w} 1 0" aria-pressed="${on}" aria-label="${TQ[q]} ${n}${mk?' لبني':''}" onclick="tg('${id}')"><svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path transform="translate(${r?w:0} ${u?h:0}) scale(${(r?-sx:sx).toFixed(3)} ${(u?-sy:sy).toFixed(3)})" d="${p}"/></svg><span>${n}</span></button>`},sp=pad?`<i style="flex:${pad} 1 0"></i>`:'';
+ return `<div class="tcr${j==='L'?' lo':''}${mk?' mk':''}${j==='L'&&(mk||!mix)?' f':''}">${sp}${[...N].reverse().map(n=>c(j+'R',n)).join('')}${N.map(n=>c(j+'L',n)).join('')}${sp}</div>`}
+function palIn(){
+ const m=tMode(),x=m==='x',p=m!=='m',k=m!=='p';
+ return `<div class="tcm" dir="rtl" role="group" aria-label="نوع الأسنان">${[['p','دائمي'],['x','مختلط'],['m','لبني']].map(([v,l])=>`<button type="button" class="${m===v?'on':''}" aria-pressed="${m===v}" onclick="tSet('${v}')">${l}</button>`).join('')}</div><div class="tcp" dir="ltr"><div class="tcx"><div class="tch2"><span>UR أيمن</span><span>أيسر UL</span></div>${p?tRow('U',0,x):''}${k?tRow('U',1,x):''}${k?tRow('L',1,x):''}${p?tRow('L',0,x):''}<div class="tch2"><span>LR أيمن</span><span>أيسر LL</span></div></div></div><div class="tcs"><span class="mut">المحدد:</span>${E.teeth.map(id=>`<button type="button" onclick="tg('${esc(id)}')" aria-label="إلغاء تحديد ${esc(id)}"><span dir="ltr">${esc(id)}</span>${isMk(id)?' لبني':''} ✕</button>`).join('')||'<span class="mut">—</span>'}</div>`}
+function pal(){return `<div id="palw">${palIn()}</div>`}
+function palUp(){const e=document.getElementById('palw');if(e)e.innerHTML=palIn()}
+function tg(id){const i=E.teeth.indexOf(id);i<0?E.teeth.push(id):E.teeth.splice(i,1);palUp()}
 function drSel(i){
  const o=i<0?E:E.ss[i];
  return `<label>الطبيب المعالج<select onchange="pick(this.value,${i})">${db.docs.map(d=>`<option${o.dr===d?' selected':''}>${esc(d)}</option>`).join('')}<option value="__add">+ إضافة اسم</option></select></label>`+(addFor===i?`<div class="row2"><input id="nd" placeholder="اسم الطبيب"><button class="sm" onclick="addDr(${i})">إضافة</button></div>`:'')}
@@ -589,7 +630,7 @@ function stUp(){
 function ed(){
  const t=E.type,sc=$('.pn')?$('.pn').scrollTop:0;
  const inp=(l,k,ty,id,ex)=>ty==='m'?`<label>${l}<input${id?` id="${id}"`:''} type="text" inputmode="text" autocomplete="off" placeholder="مثال: 25000 أو 25 ألف" value="${esc(E[k])}" oninput="E.${k}=pm(this.value);mh(this)${ex?';'+ex:''}"><small class="mut">${E[k]!==''&&E[k]!=null?'= '+money(E[k])+' د.ع':''}</small></label>`:`<label>${l}<input${id?` id="${id}"`:''} type="${ty||'text'}" value="${esc(E[k])}" oninput="E.${k}=this.value${ex?';'+ex:''}"></label>`;
- let h=`<h3>${TL[t]}</h3>`+inp('الاسم الثلاثي','name','','','stUp();ptSug(this.value)')+'<div id="psg"></div>'+inp('رقم الهاتف (مثال 07701234567)','phone','tel','','stUp()')+'<div class="two">'+inp('موعد الزيارة القادمة (اختياري)','nv','date','','stUp()')+inp('الساعة','nt','time','','stUp()')+'</div><a class="sm" id="wnv" target="_blank" rel="noopener" href="#">تذكير بالموعد عبر واتساب</a>'+`<div class="two">${inp('العمر','age','number')}${inp(t==='old'?'آخر زيارة سابقة':'تاريخ الزيارة','date','date')}</div><div class="hs"><b>التاريخ المرضي</b><br>${HX.map(([k,l])=>`<label class="ck"><input type="checkbox"${E.h[k]?' checked':''} onchange="E.h.${k}=this.checked">${l}</label>`).join('')}${inp('أخرى','hx')}</div>`;
+ let h=`<h3>${TL[t]}</h3>`+inp('الاسم الثلاثي','name','','','stUp();ptSug(this.value)')+'<div id="psg"></div>'+inp('رقم الهاتف (مثال 07701234567)','phone','tel','','stUp()')+'<div class="two">'+inp('موعد الزيارة القادمة (اختياري)','nv','date','','stUp()')+inp('الساعة','nt','time','','stUp()')+'</div><a class="sm" id="wnv" target="_blank" rel="noopener" href="#">تذكير بالموعد عبر واتساب</a>'+`<div class="two">${inp('العمر','age','number','','palUp()')}${inp(t==='old'?'آخر زيارة سابقة':'تاريخ الزيارة','date','date')}</div><div class="hs"><b>التاريخ المرضي</b><br>${HX.map(([k,l])=>`<label class="ck"><input type="checkbox"${E.h[k]?' checked':''} onchange="E.h.${k}=this.checked">${l}</label>`).join('')}${inp('أخرى','hx')}</div>`;
  if(t==='ext')h+=`<label>نوع القلع<select onchange="E.kind=this.value">${lsSel('ext',E.kind).map(o=>`<option${E.kind===o?' selected':''}>${o}</option>`).join('')}</select></label>`;
  if(t==='crown')h+=`<label>نوع التعويض<select onchange="E.ptype=this.value">${lsSel('crown',E.ptype).map(o=>`<option${E.ptype===o?' selected':''}>${o}</option>`).join('')}</select></label>`;if(t==='rct')h+=inp('تشخيص السن','diag');
  if(t==='clean')h+=cleanTop();
@@ -2238,7 +2279,7 @@ async function boot(){
 }
 
 /* التحديث التلقائي */
-const APPV='1.8.0',CHG=['الملخص الشهري: جدول الدخل شهراً بشهر مع المصاريف والرواتب والصافي','إضافة مصروف بتاريخ تختاره ليُحسب على شهره حتى لو أدخلته لاحقاً، مع تعديل أي مصروف سابق','الوصفة: الأدوية مطوية تحت كل قسم، وفتح قسم يغلق الآخر','وصفات الأطفال (4–14 سنة): جرعة الشراب أو الحبوب محسوبة بالوزن','إرشادات الفلورايد الوقائي حسب عمر الطفل وخطورة التسوس','العلاجات الموضعية للتقرحات الفموية: تذكير بعمل الدواء للطبيب فقط، وطريقة الاستخدام للمريض في الوصفة','إصلاح تسجيل الدخول لمن لم يعلّم مربع Google Drive في صفحة كوكل: رسالة واضحة وزر يعيد طلب الإذن','تصميم جديد بواجهتين: على التابلت قائمة جانبية ثابتة بكل الأقسام مع بطاقات وجدول، وعلى الهاتف شريط سفلي وبطاقات أقسام وقائمة مرضى مرتبة','بطاقات سريعة: عدد المرضى ودخل اليوم ومواعيد اليوم (الدخل يبقى مخفياً إذا كان القسم مقفلاً)','زر ⋮ بجانب كل مريض يجمع: الملف والوصفة وواتساب والحذف','اختيار الشهر أو السنة من زر الفلتر بجانب البحث','الجداول المالية تظهر على الهاتف كبطاقات بدون سحب يميناً ويساراً','خانات شهرية وسنوية للمرضى في ملف المرضى وكل الأقسام: كل شهر في خانته، والأشهر تتجمع داخل سنتها تلقائياً، والمريض يظهر في كل شهر راجع فيه بملف واحد','البحث يجد المريض في كل الأشهر والسنوات ويعرض خانته','الدخل والديون والملخص موزّعة على الأشهر والسنوات مع ملخص سنوي','استيراد المرضى من ملف Excel من برنامج آخر، أو من نموذج جاهز للعيادات التي تعمل بالأوراق (قسم الأرشفة)، مع مراجعة قبل الحفظ وإمكانية التراجع','الديون السابقة المستوردة منفصلة، ولا تدخل في الدخل إلا عند تسديدها','إصلاح عمود المتبقي الذي كان يظهر مقصوصاً','المتبقي يُفصل إلى «دين» عن العمل المنجز فعلاً و«باقي العلاج» الذي لم يُنجز بعد، وزر «إيقاف العلاج» عندما لا يُكمل المريض فيُلغى باقي المبلغ','زر المزامنة أصبح صغيراً ومرتباً، ويختفي عند فتح القوائم حتى لا يغطي الخيارات','عبارة جديدة أسفل اسم العيادة: توكل على الله واستعن بالله ولا تعجز!','تعديل اسم المريض أو رقمه أو عمره أو تاريخه المرضي من ملفه مرة واحدة لكل علاجاته، ودمج تلقائي عند تطابق الاسم والرقم','تنبيه للمرضى بنفس رقم الهاتف وبأسماء مختلفة (خطأ في كتابة الاسم) مع زر دمج','ملف المريض الموحّد: قسم «المرضى» يجمع كل علاجات المريض من جميع الأقسام في ملف واحد، ويميّز بين المرضى المتشابهين بالاسم برقم الهاتف مع مجموع التكلفة والمدفوع والمتبقي','عند إضافة مريض يظهر اقتراح بالمرضى المسجّلين، وبضغطة تُنقل معلوماته بدون إعادة كتابة، ويمكن إضافة علاج جديد له من ملفه مباشرة','توحيد المعلومات: تعديل الهاتف أو العمر أو التاريخ المرضي في أي علاج يُحدَّث في كل علاجات المريض','التسديد الموحّد: مبلغ واحد يتوزّع تلقائياً على علاجات المريض المتبقية ويُسجَّل في الدخل اليومي','قفل الأقسام أصبح اختيارياً: تشغيله أو إيقافه، واختيار الأقسام المقفلة، ومدة القفل التلقائي','رمز القفل مرتبط بحساب كوكل: يُنقل مع بياناتك إلى أجهزتك الأخرى، ويمكن تعيين رمز جديد في أي وقت بتأكيد حسابك بدون الرمز القديم','لم يعد المتصفح يعرض «استخدام كلمة المرور المحفوظة» عند إدخال الرمز','مزامنة الأجهزة: ما تُدخله على الهاتف يظهر على التابلت أو جهاز الاستقبال تلقائياً عند توفر الإنترنت','تخصيص البرنامج من «تطوير النظام»: إضافة أقسام جديدة وتغيير أسماء الأقسام وحقول إضافية وقوائم اختيار ونصوص رسائل واتساب'];let upT=Date.now();
+const APPV='1.9.0',CHG=['مخطط أسنان جديد بأشكال الأسنان الحقيقية: الدائمية بالأرقام 1–8 واللبنية بالحروف A–E، مع عرض «مختلط» للأطفال يُختار تلقائياً حسب العمر','الملخص الشهري: جدول الدخل شهراً بشهر مع المصاريف والرواتب والصافي','إضافة مصروف بتاريخ تختاره ليُحسب على شهره حتى لو أدخلته لاحقاً، مع تعديل أي مصروف سابق','الوصفة: الأدوية مطوية تحت كل قسم، وفتح قسم يغلق الآخر','وصفات الأطفال (4–14 سنة): جرعة الشراب أو الحبوب محسوبة بالوزن','إرشادات الفلورايد الوقائي حسب عمر الطفل وخطورة التسوس','العلاجات الموضعية للتقرحات الفموية: تذكير بعمل الدواء للطبيب فقط، وطريقة الاستخدام للمريض في الوصفة','إصلاح تسجيل الدخول لمن لم يعلّم مربع Google Drive في صفحة كوكل: رسالة واضحة وزر يعيد طلب الإذن','تصميم جديد بواجهتين: على التابلت قائمة جانبية ثابتة بكل الأقسام مع بطاقات وجدول، وعلى الهاتف شريط سفلي وبطاقات أقسام وقائمة مرضى مرتبة','بطاقات سريعة: عدد المرضى ودخل اليوم ومواعيد اليوم (الدخل يبقى مخفياً إذا كان القسم مقفلاً)','زر ⋮ بجانب كل مريض يجمع: الملف والوصفة وواتساب والحذف','اختيار الشهر أو السنة من زر الفلتر بجانب البحث','الجداول المالية تظهر على الهاتف كبطاقات بدون سحب يميناً ويساراً','خانات شهرية وسنوية للمرضى في ملف المرضى وكل الأقسام: كل شهر في خانته، والأشهر تتجمع داخل سنتها تلقائياً، والمريض يظهر في كل شهر راجع فيه بملف واحد','البحث يجد المريض في كل الأشهر والسنوات ويعرض خانته','الدخل والديون والملخص موزّعة على الأشهر والسنوات مع ملخص سنوي','استيراد المرضى من ملف Excel من برنامج آخر، أو من نموذج جاهز للعيادات التي تعمل بالأوراق (قسم الأرشفة)، مع مراجعة قبل الحفظ وإمكانية التراجع','الديون السابقة المستوردة منفصلة، ولا تدخل في الدخل إلا عند تسديدها','إصلاح عمود المتبقي الذي كان يظهر مقصوصاً','المتبقي يُفصل إلى «دين» عن العمل المنجز فعلاً و«باقي العلاج» الذي لم يُنجز بعد، وزر «إيقاف العلاج» عندما لا يُكمل المريض فيُلغى باقي المبلغ','زر المزامنة أصبح صغيراً ومرتباً، ويختفي عند فتح القوائم حتى لا يغطي الخيارات','عبارة جديدة أسفل اسم العيادة: توكل على الله واستعن بالله ولا تعجز!','تعديل اسم المريض أو رقمه أو عمره أو تاريخه المرضي من ملفه مرة واحدة لكل علاجاته، ودمج تلقائي عند تطابق الاسم والرقم','تنبيه للمرضى بنفس رقم الهاتف وبأسماء مختلفة (خطأ في كتابة الاسم) مع زر دمج','ملف المريض الموحّد: قسم «المرضى» يجمع كل علاجات المريض من جميع الأقسام في ملف واحد، ويميّز بين المرضى المتشابهين بالاسم برقم الهاتف مع مجموع التكلفة والمدفوع والمتبقي','عند إضافة مريض يظهر اقتراح بالمرضى المسجّلين، وبضغطة تُنقل معلوماته بدون إعادة كتابة، ويمكن إضافة علاج جديد له من ملفه مباشرة','توحيد المعلومات: تعديل الهاتف أو العمر أو التاريخ المرضي في أي علاج يُحدَّث في كل علاجات المريض','التسديد الموحّد: مبلغ واحد يتوزّع تلقائياً على علاجات المريض المتبقية ويُسجَّل في الدخل اليومي','قفل الأقسام أصبح اختيارياً: تشغيله أو إيقافه، واختيار الأقسام المقفلة، ومدة القفل التلقائي','رمز القفل مرتبط بحساب كوكل: يُنقل مع بياناتك إلى أجهزتك الأخرى، ويمكن تعيين رمز جديد في أي وقت بتأكيد حسابك بدون الرمز القديم','لم يعد المتصفح يعرض «استخدام كلمة المرور المحفوظة» عند إدخال الرمز','مزامنة الأجهزة: ما تُدخله على الهاتف يظهر على التابلت أو جهاز الاستقبال تلقائياً عند توفر الإنترنت','تخصيص البرنامج من «تطوير النظام»: إضافة أقسام جديدة وتغيير أسماء الأقسام وحقول إضافية وقوائم اختيار ونصوص رسائل واتساب'];let upT=Date.now();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{})}
 async function upChk(man){
  const um=t=>{const e=document.getElementById('upm');if(e&&man)e.textContent=t};
