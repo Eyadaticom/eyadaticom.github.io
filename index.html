@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="عيادتي">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="1.9.0">
+<meta name="app-version" content="1.10.0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>عيادتي</title>
 <meta name="theme-color" content="#0E6B73">
@@ -1069,8 +1069,8 @@ function syMerge(L,R,B){
  for(const c of SYC){
   const bm=B.i?(B.i[c]||{}):null,Lm=new Map(),Rm=new Map();
   (L[c]||[]).forEach(x=>{if(x&&x.id!=null)Lm.set(x.id,x)});(R[c]||[]).forEach(x=>{if(x&&x.id!=null)Rm.set(x.id,x)});
-  let rd=0,bn=0;if(bm)for(const id in bm){bn++;if(!Rm.has(id)&&Lm.has(id)&&syH(Lm.get(id))===bm[id])rd++}
-  const blk=rd>Math.max(5,bn*.3);if(blk)blocked=true;
+  let rd=0,ld=0,bn=0;if(bm)for(const id in bm){bn++;if(!Rm.has(id)&&Lm.has(id)&&syH(Lm.get(id))===bm[id])rd++;if(!Lm.has(id)&&Rm.has(id)&&syH(Rm.get(id))===bm[id])ld++}
+  const blk=rd>Math.max(5,bn*.3),lst=ld>Math.max(5,bn*.3);if(blk||lst)blocked=true;/* lst: الجهاز فقد بياناته، فلا تُحذف من كوكل */
   const ids=[...Lm.keys()];for(const id of Rm.keys())if(!Lm.has(id))ids.push(id);
   const res=[];
   for(const id of ids){
@@ -1078,7 +1078,7 @@ function syMerge(L,R,B){
    const lc=b===undefined?!!l:hl!==b,rc=b===undefined?!!r:hr!==b;let v;
    if(!rc)v=l;else if(!lc)v=r;else if(hl===hr)v=l;else if(!l||!r)v=l||r;
    else{const tl=+l._t||0,tr=+r._t||0,big=JSON.stringify(l).length>=JSON.stringify(r).length?l:r;v=first?big:(tl>tr?l:tr>tl?r:big)}
-   if(!v&&blk&&l)v=l;
+   if(!v&&blk&&l)v=l;if(!v&&lst&&r)v=r;
    if(v)res.push(v)}
   out[c]=res}
  const S=B.s||{},sc=(lv,rv,b)=>{const hl=syH(lv),hr=syH(rv);if(b===undefined)return rv!==undefined?rv:lv;const lc=hl!==b,rc=hr!==b;if(!rc)return lv;if(!lc)return rv;return lv};
@@ -1150,6 +1150,8 @@ function vSy(){const on=syOn();
 <p id="sym" style="font-weight:700;margin:8px 0">${esc(syTxt())}</p>
 <div class="row2"><button class="btn" onclick="syNow()">🔄 مزامنة الآن</button></div>
 <label class="ck"><input type="checkbox"${on?' checked':''} onchange="gdSt().sync=this.checked;save();gdBan();if(this.checked)syRun(true)">مزامنة تلقائية بين الأجهزة</label>
+<label class="ck"><input type="checkbox"${db.gd&&db.gd.ren===false?'':' checked'} onchange="gdSt().ren=this.checked;save()">تجديد اتصال كوكل تلقائياً أثناء الاستخدام</label>
+<p class="mut">تنتهي جلسة كوكل كل ساعة، فتظهر نافذة كوكل لحظة ثم تُغلق وحدها عند التنقل بين الأقسام أو الحفظ. إذا أوقفت هذا الخيار فاضغط زر «🔄 مزامنة» بنفسك.</p>
 <p class="mut">هذا الجهاز: ${syDev()}. بدون إنترنت يعمل التطبيق كالمعتاد، وتُرسل التغييرات تلقائياً عند عودة الاتصال.</p></div>`}
 function gdBan(){
  let b=document.getElementById('gdb');const g=db.gd||{};
@@ -1163,6 +1165,35 @@ function gdBan(){
 setInterval(()=>{if(document.visibilityState==='visible')syRun(false)},60e3);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(()=>syRun(false),1500)});
 addEventListener('online',()=>setTimeout(()=>syRun(false),3000));
+
+/* إرسال ما لم يُرسل عند مغادرة التطبيق */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&syS.dirty)syRun(false)});
+/* تحميل خدمة كوكل عند عودة الإنترنت إذا فُتح التطبيق بدونه */
+function gisLoad(){if(window.google&&google.accounts)return;const e=document.createElement('script');e.src='https://accounts.google.com/gsi/client';e.async=true;document.head.appendChild(e)}
+addEventListener('online',gisLoad);
+/* تجديد جلسة كوكل (تنتهي كل ساعة) مع أول ضغطة تنقّل أو حفظ */
+let rnT=0,rnF=0;
+function gdRenew(){
+ const g=db.gd;if(!g||!g.linked||g.ren===false||(!syOn()&&g.auto===false)||gdHasTok()||gdBusy||!navigator.onLine||!(window.google&&google.accounts)||!cur||gNeed||DEMO)return;
+ if(rnF>=2||Date.now()-rnT<10*60e3)return;rnT=Date.now();
+ gdToken(true).then(()=>{rnF=0;gdBan();syRun(false);setTimeout(gdAuto,20000)}).catch(()=>{rnF++;gdBan()})}
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[onclick]');if(b&&/^(drw\(0\);)?go\(|^saveE\(/.test(b.getAttribute('onclick')))gdRenew()});
+/* جهاز جديد أو فارغ: جلب أحدث بيانات محفوظة في حساب كوكل. يعيد true إذا وُجدت */
+async function gdPull(){
+ const f=(await gdList("name = '"+gdQ(GDF)+"' and mimeType = 'application/vnd.google-apps.folder' and trashed = false"))[0];if(!f)return false;
+ const g=gdSt();g.fid=f.id;g.iid=null;g.fok=1;syS={};sySave();
+ const F="'"+gdQ(f.id)+"' in parents and trashed = false and name ",S=(await gdList(F+"= '"+SYF+"'"))[0],Z=(await gdList(F+"contains 'ayadati-data_'"));
+ const viaSync=async()=>{const s=await syRun(true);if(s!=='ok'&&s!=='same')throw{code:'http',message:syMsg||'لم يكتمل التنزيل'};return hasD()};
+ const newer=S&&(!Z.length||String(S.modifiedTime)>=String(Z[0].modifiedTime));
+ if(newer&&g.sync!==false&&await viaSync())return true;
+ for(const x of Z.slice(0,5)){
+  const z=await JSZip.loadAsync(await (await gdF(DAPI+'/'+x.id+'?alt=media')).arrayBuffer()),q=z.file('clinic-data.json');if(!q)continue;
+  const txt=await q.async('string'),o=JSON.parse(txt);if(!o||!Array.isArray(o.recs)||(!o.recs.length&&!(o.exp||[]).length&&!(o.cfg&&o.cfg.cn)))continue;
+  gdLastId=x.id;await gdApply(txt,o,true);if(!hasD())throw{code:'http',message:gdMsg||'لم يكتمل التنزيل'};
+  if(S)await syRun(true);return true}
+ return S&&!newer?viaSync():false}
+const hasD=()=>!!(db.recs.length||db.exp.length||(db.cfg&&db.cfg.cn));
+
 
 /* ===== الخانات الشهرية والسنوية ===== */
 Object.defineProperty(TL,'old',{value:'ملف سابق'});SV.old='دين سابق';
@@ -1845,6 +1876,7 @@ async function enterUser(chk){
  if(!useIDB){try{const s=localStorage.getItem(K);if(s){db=Object.assign(db,JSON.parse(s));loaded=true}}catch(e){}}
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
  if(loaded&&db.setup){gdSt().linked=true;authOff();tab='ext';r();setTimeout(gdAuto,15000);setTimeout(()=>syOn()?syRun(false):gdNewer(),4000);return}
+ syS={};sySave();
  await firstRun();
 }
 async function firstRun(){
@@ -1852,14 +1884,8 @@ async function firstRun(){
  authBox(`<div class="aw"><img src="${APPLOGO}" width="64" height="64" alt=""><h2>مرحباً ${esc(cur.name)}</h2><p class="tg" id="fr">جارٍ البحث عن بياناتك السابقة في Google Drive…</p></div>`);
  try{
   if(!gdHasTok())throw{code:'no_token'};
-  const f=(await gdList("name = '"+gdQ(GDF)+"' and mimeType = 'application/vnd.google-apps.folder' and trashed = false"))[0];
-  if(f){const g=gdSt();g.fid=f.id;g.fok=1;const L=await gdFiles(g);
-   if(L.length){
-    const fr=document.getElementById('fr');if(fr)fr.textContent='وُجدت بياناتك، جارٍ تنزيلها…';
-    const ab=await (await gdF(DAPI+'/'+L[0].id+'?alt=media')).arrayBuffer();
-    const z=await JSZip.loadAsync(ab),txt=await z.file('clinic-data.json').async('string'),o=JSON.parse(txt);
-    if(o&&Array.isArray(o.recs)){gdSt().fid=f.id;gdLastId=L[0].id;await gdApply(txt,o,true);db.setup=true;db.gd.linked=true;db.gd.lastId=L[0].id;save();authOff();tab='ext';r();toast('✓ تم تنزيل بياناتك من Google Drive');setTimeout(gdAuto,15000);setTimeout(()=>syRun(false),3000);return}
-   }}
+  const tm=setInterval(()=>{const e=document.getElementById('fr'),m=syMsg||gdMsg;if(e&&m)e.textContent=m},400);let ok;try{ok=await gdPull()}finally{clearInterval(tm)}
+  if(ok){db.setup=true;gdSt().linked=true;save();authOff();tab='ext';r();toast('✓ عادت بياناتك من Google Drive: '+db.recs.length+' حالة');setTimeout(gdAuto,15000);return}
   vSetup();
  }catch(e){
   authBox(`<div class="aw"><img src="${APPLOGO}" width="64" height="64" alt=""><h2>مرحباً ${esc(cur.name)}</h2><p class="dg">${esc(gdErr(e))}</p>${gNeed?gdHow():'<p class="tg">لم نتمكن من فحص Google Drive الآن. إذا كانت لديك بيانات سابقة فأعد المحاولة عند توفر الإنترنت.</p>'}<button class="btn" onclick="retryFirst()">${gNeed?'السماح بالحفظ في Google Drive':'إعادة المحاولة'}</button>${gNeed?'<button class="lnk" onclick="gdRedirect()">طريقة بديلة إذا لم تظهر صفحة كوكل</button>':''}<button class="lnk" onclick="vSetup()">بدء عيادة جديدة</button></div>`);
@@ -2279,7 +2305,7 @@ async function boot(){
 }
 
 /* التحديث التلقائي */
-const APPV='1.9.0',CHG=['مخطط أسنان جديد بأشكال الأسنان الحقيقية: الدائمية بالأرقام 1–8 واللبنية بالحروف A–E، مع عرض «مختلط» للأطفال يُختار تلقائياً حسب العمر','الملخص الشهري: جدول الدخل شهراً بشهر مع المصاريف والرواتب والصافي','إضافة مصروف بتاريخ تختاره ليُحسب على شهره حتى لو أدخلته لاحقاً، مع تعديل أي مصروف سابق','الوصفة: الأدوية مطوية تحت كل قسم، وفتح قسم يغلق الآخر','وصفات الأطفال (4–14 سنة): جرعة الشراب أو الحبوب محسوبة بالوزن','إرشادات الفلورايد الوقائي حسب عمر الطفل وخطورة التسوس','العلاجات الموضعية للتقرحات الفموية: تذكير بعمل الدواء للطبيب فقط، وطريقة الاستخدام للمريض في الوصفة','إصلاح تسجيل الدخول لمن لم يعلّم مربع Google Drive في صفحة كوكل: رسالة واضحة وزر يعيد طلب الإذن','تصميم جديد بواجهتين: على التابلت قائمة جانبية ثابتة بكل الأقسام مع بطاقات وجدول، وعلى الهاتف شريط سفلي وبطاقات أقسام وقائمة مرضى مرتبة','بطاقات سريعة: عدد المرضى ودخل اليوم ومواعيد اليوم (الدخل يبقى مخفياً إذا كان القسم مقفلاً)','زر ⋮ بجانب كل مريض يجمع: الملف والوصفة وواتساب والحذف','اختيار الشهر أو السنة من زر الفلتر بجانب البحث','الجداول المالية تظهر على الهاتف كبطاقات بدون سحب يميناً ويساراً','خانات شهرية وسنوية للمرضى في ملف المرضى وكل الأقسام: كل شهر في خانته، والأشهر تتجمع داخل سنتها تلقائياً، والمريض يظهر في كل شهر راجع فيه بملف واحد','البحث يجد المريض في كل الأشهر والسنوات ويعرض خانته','الدخل والديون والملخص موزّعة على الأشهر والسنوات مع ملخص سنوي','استيراد المرضى من ملف Excel من برنامج آخر، أو من نموذج جاهز للعيادات التي تعمل بالأوراق (قسم الأرشفة)، مع مراجعة قبل الحفظ وإمكانية التراجع','الديون السابقة المستوردة منفصلة، ولا تدخل في الدخل إلا عند تسديدها','إصلاح عمود المتبقي الذي كان يظهر مقصوصاً','المتبقي يُفصل إلى «دين» عن العمل المنجز فعلاً و«باقي العلاج» الذي لم يُنجز بعد، وزر «إيقاف العلاج» عندما لا يُكمل المريض فيُلغى باقي المبلغ','زر المزامنة أصبح صغيراً ومرتباً، ويختفي عند فتح القوائم حتى لا يغطي الخيارات','عبارة جديدة أسفل اسم العيادة: توكل على الله واستعن بالله ولا تعجز!','تعديل اسم المريض أو رقمه أو عمره أو تاريخه المرضي من ملفه مرة واحدة لكل علاجاته، ودمج تلقائي عند تطابق الاسم والرقم','تنبيه للمرضى بنفس رقم الهاتف وبأسماء مختلفة (خطأ في كتابة الاسم) مع زر دمج','ملف المريض الموحّد: قسم «المرضى» يجمع كل علاجات المريض من جميع الأقسام في ملف واحد، ويميّز بين المرضى المتشابهين بالاسم برقم الهاتف مع مجموع التكلفة والمدفوع والمتبقي','عند إضافة مريض يظهر اقتراح بالمرضى المسجّلين، وبضغطة تُنقل معلوماته بدون إعادة كتابة، ويمكن إضافة علاج جديد له من ملفه مباشرة','توحيد المعلومات: تعديل الهاتف أو العمر أو التاريخ المرضي في أي علاج يُحدَّث في كل علاجات المريض','التسديد الموحّد: مبلغ واحد يتوزّع تلقائياً على علاجات المريض المتبقية ويُسجَّل في الدخل اليومي','قفل الأقسام أصبح اختيارياً: تشغيله أو إيقافه، واختيار الأقسام المقفلة، ومدة القفل التلقائي','رمز القفل مرتبط بحساب كوكل: يُنقل مع بياناتك إلى أجهزتك الأخرى، ويمكن تعيين رمز جديد في أي وقت بتأكيد حسابك بدون الرمز القديم','لم يعد المتصفح يعرض «استخدام كلمة المرور المحفوظة» عند إدخال الرمز','مزامنة الأجهزة: ما تُدخله على الهاتف يظهر على التابلت أو جهاز الاستقبال تلقائياً عند توفر الإنترنت','تخصيص البرنامج من «تطوير النظام»: إضافة أقسام جديدة وتغيير أسماء الأقسام وحقول إضافية وقوائم اختيار ونصوص رسائل واتساب'];let upT=Date.now();
+const APPV='1.10.0',CHG=['المزامنة مع كوكل تستمر تلقائياً أثناء الاستخدام بدون الحاجة إلى ضغط زر المزامنة كل ساعة','عند تبديل الهاتف: سجّل الدخول بنفس حساب كوكل وتعود أحدث بياناتك وصورك','حماية إضافية تمنع حذف البيانات من كوكل إذا فقد أحد الأجهزة بياناته','مخطط أسنان جديد بأشكال الأسنان الحقيقية: الدائمية بالأرقام 1–8 واللبنية بالحروف A–E، مع عرض «مختلط» للأطفال يُختار تلقائياً حسب العمر','الملخص الشهري: جدول الدخل شهراً بشهر مع المصاريف والرواتب والصافي','إضافة مصروف بتاريخ تختاره ليُحسب على شهره حتى لو أدخلته لاحقاً، مع تعديل أي مصروف سابق','الوصفة: الأدوية مطوية تحت كل قسم، وفتح قسم يغلق الآخر','وصفات الأطفال (4–14 سنة): جرعة الشراب أو الحبوب محسوبة بالوزن','إرشادات الفلورايد الوقائي حسب عمر الطفل وخطورة التسوس','العلاجات الموضعية للتقرحات الفموية: تذكير بعمل الدواء للطبيب فقط، وطريقة الاستخدام للمريض في الوصفة','إصلاح تسجيل الدخول لمن لم يعلّم مربع Google Drive في صفحة كوكل: رسالة واضحة وزر يعيد طلب الإذن','تصميم جديد بواجهتين: على التابلت قائمة جانبية ثابتة بكل الأقسام مع بطاقات وجدول، وعلى الهاتف شريط سفلي وبطاقات أقسام وقائمة مرضى مرتبة','بطاقات سريعة: عدد المرضى ودخل اليوم ومواعيد اليوم (الدخل يبقى مخفياً إذا كان القسم مقفلاً)','زر ⋮ بجانب كل مريض يجمع: الملف والوصفة وواتساب والحذف','اختيار الشهر أو السنة من زر الفلتر بجانب البحث','الجداول المالية تظهر على الهاتف كبطاقات بدون سحب يميناً ويساراً','خانات شهرية وسنوية للمرضى في ملف المرضى وكل الأقسام: كل شهر في خانته، والأشهر تتجمع داخل سنتها تلقائياً، والمريض يظهر في كل شهر راجع فيه بملف واحد','البحث يجد المريض في كل الأشهر والسنوات ويعرض خانته','الدخل والديون والملخص موزّعة على الأشهر والسنوات مع ملخص سنوي','استيراد المرضى من ملف Excel من برنامج آخر، أو من نموذج جاهز للعيادات التي تعمل بالأوراق (قسم الأرشفة)، مع مراجعة قبل الحفظ وإمكانية التراجع','الديون السابقة المستوردة منفصلة، ولا تدخل في الدخل إلا عند تسديدها','إصلاح عمود المتبقي الذي كان يظهر مقصوصاً','المتبقي يُفصل إلى «دين» عن العمل المنجز فعلاً و«باقي العلاج» الذي لم يُنجز بعد، وزر «إيقاف العلاج» عندما لا يُكمل المريض فيُلغى باقي المبلغ','زر المزامنة أصبح صغيراً ومرتباً، ويختفي عند فتح القوائم حتى لا يغطي الخيارات','عبارة جديدة أسفل اسم العيادة: توكل على الله واستعن بالله ولا تعجز!','تعديل اسم المريض أو رقمه أو عمره أو تاريخه المرضي من ملفه مرة واحدة لكل علاجاته، ودمج تلقائي عند تطابق الاسم والرقم','تنبيه للمرضى بنفس رقم الهاتف وبأسماء مختلفة (خطأ في كتابة الاسم) مع زر دمج','ملف المريض الموحّد: قسم «المرضى» يجمع كل علاجات المريض من جميع الأقسام في ملف واحد، ويميّز بين المرضى المتشابهين بالاسم برقم الهاتف مع مجموع التكلفة والمدفوع والمتبقي','عند إضافة مريض يظهر اقتراح بالمرضى المسجّلين، وبضغطة تُنقل معلوماته بدون إعادة كتابة، ويمكن إضافة علاج جديد له من ملفه مباشرة','توحيد المعلومات: تعديل الهاتف أو العمر أو التاريخ المرضي في أي علاج يُحدَّث في كل علاجات المريض','التسديد الموحّد: مبلغ واحد يتوزّع تلقائياً على علاجات المريض المتبقية ويُسجَّل في الدخل اليومي','قفل الأقسام أصبح اختيارياً: تشغيله أو إيقافه، واختيار الأقسام المقفلة، ومدة القفل التلقائي','رمز القفل مرتبط بحساب كوكل: يُنقل مع بياناتك إلى أجهزتك الأخرى، ويمكن تعيين رمز جديد في أي وقت بتأكيد حسابك بدون الرمز القديم','لم يعد المتصفح يعرض «استخدام كلمة المرور المحفوظة» عند إدخال الرمز','مزامنة الأجهزة: ما تُدخله على الهاتف يظهر على التابلت أو جهاز الاستقبال تلقائياً عند توفر الإنترنت','تخصيص البرنامج من «تطوير النظام»: إضافة أقسام جديدة وتغيير أسماء الأقسام وحقول إضافية وقوائم اختيار ونصوص رسائل واتساب'];let upT=Date.now();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{})}
 async function upChk(man){
  const um=t=>{const e=document.getElementById('upm');if(e&&man)e.textContent=t};

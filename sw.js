@@ -1,5 +1,5 @@
 /* عيادتي — يجعل البرنامج يعمل بدون إنترنت. غيّر رقم الإصدار عند كل تحديث كبير */
-const C = 'eyadati-1.9.0';
+const C = 'eyadati-1.10.0';
 const CORE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 const CDN = ['cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
