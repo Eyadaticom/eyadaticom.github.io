@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="عيادتي">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="1.10.0">
+<meta name="app-version" content="1.11.0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>عيادتي</title>
 <meta name="theme-color" content="#0E6B73">
@@ -832,6 +832,101 @@ function vMon(){
 ${HI()?`<p class="mut">المصاريف تُوزَّع بين ${esc(own())} والمستثمر بنسبة ${100-(db.inv??0)}% و${db.inv??0}%، ولا يتحمّل الطبيب الآخر منها شيئاً. حصة الطبيب الآخر تبقى كاملة.</p>`:`<p class="mut">المصاريف والرواتب تُخصم من حصة ${esc(own())}، ولا يتحمّل الأطباء أصحاب النسبة منها شيئاً.</p>`}
 ${HI()?`<div class="cd"><b>تقرير المستثمر (PDF)</b><p class="mut">ملف للاطلاع فقط عن الشهر المختار: ملخص حصة المستثمر وتحسنها، والدخل اليومي، والديون، والمصاريف. أرسله له بواتساب أو تيليجرام بعد كل شهر.</p><label class="ck"><input type="checkbox" id="rpn">إظهار أسماء المرضى في تقرير الديون</label><button class="btn" onclick="invPdf()">📄 إنشاء تقرير المستثمر</button></div>`:''}
 <div class="cd"><b>إرسال الملخص عبر واتساب</b><label>رقم المستلم (اختياري)<input id="mph" type="tel" dir="ltr" value="${esc(db.mph||'')}" placeholder="07701234567"></label><button class="btn" onclick="mWa()">💬 إرسال الملخص</button></div>`}
+const TRAPP='eyadati';
+/* ===== نقل البيانات بين الحسابات: ملف واحد يُرسل بأي تطبيق ثم يُضاف إلى الحساب الجديد ===== */
+const TRH='CLINIC-TRANSFER-1',TRC=['exp','staff','xin'];let TR=null;
+const trSt=t=>{const e=document.getElementById('trm');if(e)e.textContent=t||''};
+const trB64=b=>new Promise((s,j)=>{const f=new FileReader();f.onload=()=>s(String(f.result).split(',')[1]||'');f.onerror=()=>j(f.error);f.readAsDataURL(b)});
+/* حذف الصور (أو مراجع الصور غير الموجودة) من البيانات */
+function trNoImg(o,all){const B='\u0000x',bad=v=>typeof v==='string'&&((all&&v.startsWith('data:image/'))||/^gd:[0-9a-f]{24}$/.test(v));let n=0;
+ const w=v=>{if(bad(v)){n++;return B}if(Array.isArray(v))return v.map(w).filter(y=>y!==B);if(v&&typeof v==='object'){const q={};for(const k in v){const y=w(v[k]);q[k]=y===B?'':y}return q}return v};
+ return{o:w(o),n}}
+async function trMake(){
+ if(!window.JSZip)throw new Error('مكتبة الضغط لم تُحمَّل، افتح التطبيق والإنترنت متوفر');
+ const im=$('#tr_i').checked,mn=$('#tr_m').checked,c=JSON.parse(JSON.stringify(db));
+ ['ph','gd','arch','lk','setup','dev'].forEach(k=>delete c[k]);if(!mn)TRC.forEach(k=>delete c[k]);
+ if(!im)c.recs=trNoImg(c.recs,true).o;
+ c.tr={app:TRAPP,d:today(),cn:cfg().cn,own:own()};
+ const z=new JSZip();z.file('clinic-data.json',JSON.stringify(c));
+ const b=await trB64(await z.generateAsync({type:'blob',compression:'DEFLATE'}));
+ return new File([TRH+'\nملف نقل بيانات '+cfg().cn+' بتاريخ '+today()+'. لا تفتحه ولا تعدّله: من التطبيق افتح «الأرشفة» ثم «نقل البيانات إلى حساب آخر» ثم «إضافة ملف».\n'+b],'clinic-patients-'+today()+'.txt',{type:'text/plain'})}
+async function trOut(sh){
+ if(!db.recs.length)return toast('لا يوجد مرضى لتصديرهم');
+ trSt('جارٍ تجهيز الملف…');let f;try{f=await trMake()}catch(e){trSt('تعذّر تجهيز الملف: '+(e&&e.message||e));return}
+ const mb=(f.size/1048576).toFixed(1)+' MB';
+ if(sh&&navigator.canShare&&navigator.canShare({files:[f]})){
+  trSt('الملف جاهز ('+mb+')');
+  sheet('<h3>✓ الملف جاهز</h3><p>'+db.recs.length+' علاج · '+mb+'</p><button class="btn" id="trs">📤 إرسال (واتساب، تيليجرام، بريد…)</button><button class="btn s" id="trd">حفظ على الجهاز</button>');
+  $('#trs').onclick=async()=>{try{await navigator.share({files:[f]});closeSheet()}catch(e){if(!e||e.name!=='AbortError')trSave(f)}};
+  $('#trd').onclick=()=>trSave(f);return}
+ trSave(f)}
+async function trSave(f){closeSheet();const D=await DL();if(!D)return toast('الحفظ غير متاح هنا');try{await D.save({filename:f.name,data:f});trSt('✓ حُفظ الملف في التنزيلات باسم '+f.name+'، أرسله الآن من واتساب أو تيليجرام كمستند')}catch(e){if(!e||e.code!=='declined')trSt('تعذّر الحفظ')}}
+/* قراءة ملف النقل أو النسخة الاحتياطية أو الأرشيف */
+async function trRead(f){
+ const h=new Uint8Array(await f.slice(0,4).arrayBuffer());let t;
+ const uz=async b=>{if(!window.JSZip)throw{m:'مكتبة الضغط لم تُحمَّل، افتح التطبيق والإنترنت متوفر ثم أعد المحاولة'};const q=(await JSZip.loadAsync(b)).file('clinic-data.json');if(!q)throw{m:'هذا الملف المضغوط ليس من التطبيق'};return q.async('string')};
+ if(h[0]===0x50&&h[1]===0x4b)t=await uz(f);
+ else{t=(await f.text()).replace(/^\ufeff/,'');
+  if(t.startsWith(TRH)){const s=t.slice(t.indexOf('\n',TRH.length+1)+1).replace(/\s+/g,'');let a;try{const b=atob(s);a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i)}catch(e){throw{m:'الملف ناقص أو تغيّر أثناء الإرسال، أعد إرساله كمستند'}}t=await uz(a).catch(e=>{throw e&&e.m?e:{m:'الملف ناقص أو تغيّر أثناء الإرسال، أعد إرساله كمستند'}})}}
+ let o;try{o=JSON.parse(t)}catch(e){throw{m:'هذا ليس ملف نقل من التطبيق'}}
+ if(!o||!Array.isArray(o.recs)||!Array.isArray(o.docs))throw{m:'هذا ليس ملف نقل من التطبيق'};return o}
+async function trIn(inp){
+ const f=inp.files[0];if(!f)return;inp.value='';closeSheet();trSt('جارٍ قراءة الملف…');
+ try{const o=await trRead(f),x=trNoImg(o.recs,false);o.recs=x.o.filter(q=>q&&q.id!=null&&q.type);
+  if(!o.recs.length&&!(o.exp||[]).length)throw{m:'الملف لا يحتوي على مرضى'};
+  TR={o,fn:f.name,mi:x.n,m:1,same:null};trSt('');trView()}
+ catch(e){TR=null;const m=(e&&e.m)||'تعذّرت قراءة الملف';trSt('✗ '+m);toast(m)}}
+/* المقارنة مع الموجود: الجديد يُضاف، والمكرر لا يتكرر، والأحدث تعديلاً هو الذي يبقى */
+function trCmp(k){const M=new Map((db[k]||[]).map(x=>[x.id,x])),R={n:[],u:[],s:0};const c=x=>{const y=Object.assign({},x);delete y.tr;return syH(y)};
+ (TR.o[k]||[]).forEach(x=>{if(!x||x.id==null)return;const y=M.get(x.id);if(!y)R.n.push(x);else if(c(x)===c(y)||!(+x._t>(+y._t||0)))R.s++;else R.u.push(x)});return R}
+const trDn=s=>nmN(s).replace(/^(د|دكتور|الدكتور|دكتوره|الدكتوره)[.\s]+/,'').replace(/\s/g,'');
+function trView(){
+ const o=TR.o,su=!!document.getElementById('auth'),fresh=su||!(db.recs.length||db.exp.length),A=trCmp('recs'),X=trCmp('exp'),P=new Set(o.recs.map(ptKeys(o.recs))).size,ow=o.docs[0]||'',cn=(o.tr&&o.tr.cn)||(o.cfg&&o.cfg.cn)||'';
+ const img=gdImgs(o.recs,new Set()).size;TR.fresh=fresh;TR.su=su;
+ if(TR.same==null)TR.same=fresh?null:(trDn(ow)===trDn(own())?1:null);const askO=!su&&ow&&trDn(ow)!==trDn(own());
+ const mon=TRC.some(k=>(o[k]||[]).length);
+ const li=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
+ const h=`<div class="cd"><b>${esc(cn||'ملف بيانات')}</b>${o.tr?`<p class="mut">صُدّر بتاريخ ${esc(o.tr.d)}</p>`:''}${li('المرضى',P)}${li('العلاجات',o.recs.length)}${li('الصور والأشعة',img)}${(o.exp||[]).length?li('المصاريف',o.exp.length):''}</div>
+${su?'':`<div class="cd"><b>ماذا سيحدث في هذا الحساب؟</b>${li('علاجات جديدة تُضاف',A.n.length)}${A.u.length?li('علاجات موجودة تُحدَّث لأن الملف أحدث',A.u.length):''}${A.s?li('موجودة مسبقاً ولن تتكرر',A.s):''}${X.n.length&&TR.m?li('مصاريف تُضاف',X.n.length):''}<p class="mut">لا يُحذف أي مريض موجود حالياً (${db.recs.length} علاج).</p></div>`}
+${TR.mi?`<p class="dg">الملف نسخة من Google Drive بدون الصور، فتُضاف المعلومات من غير ${TR.mi} صورة. لنقل الصور استخدم زر «تجهيز ملف وإرساله» في الحساب القديم.</p>`:''}
+${mon&&!su?`<label class="ck"><input type="checkbox"${TR.m?' checked':''} onchange="TR.m=this.checked?1:0;trView()">إضافة المصاريف ${o.staff&&o.staff.length?'ورواتب الموظفين ':''}أيضاً</label>`:''}
+${askO?`<div class="cd"><b>صاحب العيادة في الملف: ${esc(ow)}</b><p>هل هو نفسه ${esc(own())}؟</p><label class="ck"><input type="radio" name="tro"${TR.same===1?' checked':''} onchange="TR.same=1;trView()">نعم، نفس الشخص</label><label class="ck"><input type="radio" name="tro"${TR.same===0?' checked':''} onchange="TR.same=0;trView()">لا، طبيب آخر (يُضاف إلى قائمة الأطباء)</label><p class="mut">الجواب يحدد لمن تُحسب حصة علاجاته في الدخل.</p></div>`:''}
+<button class="btn" id="trg" onclick="trGo()"${askO&&TR.same==null?' disabled style="opacity:.5"':''}>${su?'استخدام هذه البيانات في حسابي':'✓ إضافة إلى هذا الحساب'}</button>${askO&&TR.same==null?'<p class="mut">اختر الجواب أعلاه أولاً.</p>':''}`;
+ if(su)authBox(`<div class="aw st"><h2>استيراد بيانات سابقة</h2>${h}<button class="lnk" onclick="TR=null;vSetup()">رجوع</button></div>`);
+ else ovl(`<div class="ovh"><b>📥 إضافة ملف بيانات</b><button class="sm" onclick="TR=null;ovlOff()">إلغاء</button></div><div class="ovb">${h}</div>`)}
+async function trGo(){
+ const b=$('#trg');if(!TR||!b||b.disabled)return;b.disabled=true;const o=TR.o,su=TR.su,fresh=TR.fresh,id='tr'+uid();
+ if(!su&&gdHasTok()&&navigator.onLine&&!gdBusy&&db.recs.length){b.textContent='جارٍ حفظ نسخة احتياطية أولاً…';try{await Promise.race([gdBackup(true),new Promise(z=>setTimeout(z,60000))])}catch(e){}}
+ if(!TR)return;
+ /* الأطباء */
+ const ow=o.docs[0]||'',mp={};if(su){db.docs=o.docs.slice();}
+ else o.docs.forEach((n,i)=>{if(!n)return;const hit=db.docs.find(q=>trDn(q)===trDn(n));if(i===0&&(TR.same===1||(TR.same==null&&!hit))){mp[n]=own();return}if(hit){mp[n]=hit;return}db.docs.push(n)});
+ ['rt','pm','ds','dsf'].forEach(k=>{if(!o[k])return;db[k]=db[k]||{};for(const n in o[k])if(!mp[n]&&!(n in db[k])&&n!==own())db[k][n]=o[k][n]});
+ /* الأقسام المضافة والحقول والقوائم والأدوية */
+ db.cs=db.cs||[];(o.cs||[]).forEach(s=>{if(s&&!db.cs.some(q=>q.id===s.id))db.cs.push(s)});
+ const kn=t=>t==='old'||TB.includes(t)||db.cs.some(s=>s.id===t);
+ o.recs.forEach(x=>{if(!kn(x.type)){const nt='x_'+String(x.type).replace(/^x_/,'');if(!db.cs.some(s=>s.id===nt))db.cs.push({id:nt,n:((o.tl||{})[x.type]||{cosm:'التجميل'}[x.type]||'قسم مستورد'),th:false,pc:true});x.type=nt}});
+ if(!db.cs.length)delete db.cs;
+ if(o.cf){db.cf=db.cf||{};for(const t in o.cf){const L=db.cf[t]=db.cf[t]||[];(o.cf[t]||[]).forEach(q=>{if(!L.some(y=>y.id===q.id))L.push(q)})}}
+ if(o.drx&&o.drx.length){db.drx=db.drx||[];o.drx.forEach(d=>{if(!db.drx.some(q=>q[1]===d[1]&&q[2]===d[2]))db.drx.push(d)})}
+ ['tl','ls','wt','ptNo','cfg'].forEach(k=>{if(!o[k])return;db[k]=db[k]||{};for(const j in o[k]){const v=db[k][j];if(v==null||v==='')db[k][j]=o[k][j]}});
+ if(fresh)['inv','pct','mph'].forEach(k=>{if(o[k]!=null&&(su||!db[k]))db[k]=o[k]});
+ /* السجلات */
+ const ap=(k,L)=>{const R=trCmp(k),M=new Map(R.u.map(x=>[x.id,x]));db[k]=(db[k]||[]).map(x=>M.has(x.id)?M.get(x.id):x);const N=L(R.n);db[k]=db[k].concat(N);return N.length};
+ const dr=x=>{if(!su&&TR.same===0&&ow&&!x.dr&&!(x.ss||[]).some(z=>z&&z.dr))x.dr=ow;if(mp[x.dr])x.dr=mp[x.dr];(x.ss||[]).forEach(z=>{if(z&&mp[z.dr])z.dr=mp[z.dr]})};o.recs.forEach(dr);
+ const tag=L=>L.map(x=>su?x:Object.assign(x,{tr:id}));
+ const n=ap('recs',tag);if(TR.m||su)TRC.forEach(k=>{if((o[k]||[]).length)ap(k,tag)});
+ if((o.imps||[]).length)ap('imps',L=>L);
+ if(!su&&n){db.imps=db.imps||[];db.imps.unshift({id,tr:1,d:today(),fn:TR.fn,n,a:db.recs.filter(x=>x.tr===id).reduce((s,x)=>s+debt(x),0)})}
+ TR=null;if(su){db.setup=true;gdSt().linked=true}save();if(useIDB)await flushSave();
+ if(su)authOff();else ovlOff();tab='pt';fq='';lim=100;FS={};r();scrollTo(0,0);toast(n?'✓ أُضيف '+n+' علاج إلى هذا الحساب':'كل ما في الملف موجود مسبقاً');setTimeout(()=>syRun(false),3000);if(su&&gdHasTok())setTimeout(()=>gdBackup(false).catch(()=>{}),9000)}
+function trUndo(id){const B=(db.imps||[]).find(q=>q.id===id);if(!B)return;const n=db.recs.filter(x=>x.tr===id).length;
+ ask('التراجع عن إضافة «'+esc(B.fn)+'»؟ يُحذف '+n+' علاج جاء من الملف، مع أي دفعات أو تعديلات سجّلتها عليه بعد الإضافة. باقي المرضى لا يتأثرون.',()=>{['recs'].concat(TRC).forEach(k=>{if(db[k])db[k]=db[k].filter(x=>x.tr!==id)});B.un=1;save();r();toast('تم التراجع')})}
+const TRI='<input type="file" hidden onchange="trIn(this)">';
+function vTr(){return `<div class="cd"><b>🔁 نقل البيانات إلى حساب آخر</b><p class="mut">عند تغيير حساب كوكل: جهّز الملف من الحساب القديم وأرسله لنفسك بواتساب أو تيليجرام، ثم افتح الحساب الجديد وأضفه من هنا. يشمل المرضى والعلاجات والدفعات والديون والصور.</p>
+<h4>1. من الحساب القديم</h4><label class="ck"><input type="checkbox" id="tr_i" checked>مع الصور والأشعة</label><label class="ck"><input type="checkbox" id="tr_m" checked>مع المصاريف والحسابات</label><button class="btn" onclick="trOut(1)">📤 تجهيز ملف وإرساله</button>
+<h4>2. في الحساب الجديد</h4><label class="btn s up">📥 إضافة ملف${TRI}</label><p class="mut" id="trm" style="font-weight:600"></p>
+<p class="mut">تراجع الأرقام قبل الإضافة، ولا يُحذف أي مريض موجود، وإذا أضفت الملف مرتين فلا يتكرر. يحتوي الملف على معلومات المرضى وهو غير مشفّر، فأرسله لنفسك فقط واحذفه من المحادثة بعد النقل.</p></div>`}
 /* الأرشفة */
 function arDue(){
  const t=today(),[y,mm,dd]=t.split('-').map(Number),dim=new Date(y,mm,0).getDate(),ym=t.slice(0,7);
@@ -870,7 +965,7 @@ function arSent(i){db.arch.log[i].sent=!db.arch.log[i].sent;save();r()}
 function vArch(){
  const du=arDue(),cm=today().slice(0,7),log=(db.arch&&db.arch.log)||[],ph=cfg().tg;
  return `<h2>الأرشفة والحفظ السحابي</h2>
-${vImp()}${vSy()}${vGd()}
+${vTr()}${vImp()}${vSy()}${vGd()}
 <div class="cd${du?' rmd':''}"><b>${du?'📦 حان موعد أرشفة شهر '+du:'الأرشفة الشهرية'}</b><p class="mut">يُنشئ ملفاً مضغوطاً (zip) بكل معلومات العيادة وصورها، لحمايتها من الضياع إن تعطل الجهاز. التذكير يظهر في آخر 3 أيام من كل شهر حتى تؤكد الإرسال.</p><label>شهر الأرشيف<input id="arm" type="month" value="${du||cm}"></label><label>رقم تيليجرام الذي تُرسل إليه الأرشفة الشهرية (اختياري)<input type="tel" dir="ltr" value="${esc(ph)}" placeholder="07XXXXXXXXX" onchange="cfgSet('tg',this.value);r()"></label><div class="row2"><button class="btn" onclick="arMake()">📦 إنشاء الأرشيف وإرساله</button>${ph?`<a class="btn s" target="_blank" rel="noopener" href="${tgLink(ph)}">فتح تيليجرام (${esc(ph)})</a>`:'<a class="btn s" target="_blank" rel="noopener" href="https://t.me/">فتح تيليجرام</a>'}</div><p class="mut">الخطوات: اضغط «إنشاء الأرشيف»، فتظهر قائمة المشاركة، اختر تيليجرام ثم محادثتك. وإن لم تظهر القائمة يُحفظ الملف، فافتح تيليجرام وأرفقه يدوياً. بعد الإرسال اضغط «تأكيد الإرسال» في السجل أدناه ليتوقف التذكير.</p></div>
 <h4>سجل الأرشفة</h4><div class="tw"><table><thead><tr><th>الشهر</th><th>تاريخ الإنشاء</th><th>الحالات</th><th>الحالة</th><th></th></tr></thead><tbody>${log.map((q,i)=>`<tr><td>${q.m}</td><td>${q.d}</td><td>${q.n}</td><td>${q.sent?'✓ أُرسل':'لم يُؤكَّد الإرسال'}</td><td><button class="sm" onclick="arSent(${i})">${q.sent?'إلغاء التأكيد':'تأكيد الإرسال'}</button></td></tr>`).join('')||'<tr><td colspan="5" class="em">لم تُنشأ أرشيفات بعد.</td></tr>'}</tbody></table></div>
 <div class="cd"><b>ملاحظات</b><p class="mut">لا يمكن للتطبيق إرسال الملف إلى تيليجرام تلقائياً، فالإرسال يحتاج ضغطة منك. الملف غير مشفّر، فأرسله إلى محادثتك الخاصة أو «الرسائل المحفوظة» ولا تشاركه مع أحد.</p></div>`}
@@ -1018,7 +1113,7 @@ async function gdApply(txt,o,quiet){
   (function cl(a){if(a&&typeof a==='object')for(const k in a){if(a[k]===GDX)a[k]='';else cl(a[k])}})(n);
   const ph=db.ph,cid=db.gd&&db.gd.cid;db=Object.assign(JSON.parse(JSON.stringify(DB0)),n);if(!db.ph&&ph)db.ph=ph;db.setup=true;
   const g=gdSt();if(cid)g.cid=cid;g.linked=true;if(gdLastId){g.lastId=gdLastId;gdLastId=null}
-  save();gdBusy=false;gdSet('');if(quiet)return;tab='arch';r();
+  save();gdBusy=false;gdSet('');if(quiet)return;syS.wipe=1;sySave();tab='arch';r();
   toast(miss?'تمت الاستعادة، وتعذّر تنزيل '+miss+' صورة':'✓ تمت الاستعادة من كوكل درايف');
  }catch(e){gdBusy=false;const m=gdErr(e);gdSet(m);toast(m)}
 }
@@ -1065,12 +1160,12 @@ function syBase(o){const b={i:{},s:{}};
 function syMerge(L,R,B){
  const out={},first=!B.i;let blocked=false;
  /* استيراد تم التراجع عنه على أحد الأجهزة: تُحذف ملفاته من كل الأجهزة */
- const UN=new Set([...(L.imps||[]),...(R.imps||[])].filter(q=>q&&q.un).map(q=>q.id));if(UN.size){const f=a=>(a||[]).filter(x=>!(x&&x.type==='old'&&UN.has(x.src)&&!imKeep(x)));L=Object.assign({},L,{recs:f(L.recs)});R=Object.assign({},R,{recs:f(R.recs)})}
+ const UN=new Set([...(L.imps||[]),...(R.imps||[])].filter(q=>q&&q.un).map(q=>q.id));if(UN.size){const f=a=>(a||[]).filter(x=>!(x&&((x.tr&&UN.has(x.tr))||(x.type==='old'&&UN.has(x.src)&&!imKeep(x)))));L=Object.assign({},L);R=Object.assign({},R);['recs','exp','staff','xin'].forEach(k=>{if(L[k])L[k]=f(L[k]);if(R[k])R[k]=f(R[k])})}
  for(const c of SYC){
   const bm=B.i?(B.i[c]||{}):null,Lm=new Map(),Rm=new Map();
   (L[c]||[]).forEach(x=>{if(x&&x.id!=null)Lm.set(x.id,x)});(R[c]||[]).forEach(x=>{if(x&&x.id!=null)Rm.set(x.id,x)});
   let rd=0,ld=0,bn=0;if(bm)for(const id in bm){bn++;if(!Rm.has(id)&&Lm.has(id)&&syH(Lm.get(id))===bm[id])rd++;if(!Lm.has(id)&&Rm.has(id)&&syH(Rm.get(id))===bm[id])ld++}
-  const blk=rd>Math.max(5,bn*.3),lst=ld>Math.max(5,bn*.3);if(blk||lst)blocked=true;/* lst: الجهاز فقد بياناته، فلا تُحذف من كوكل */
+  const blk=rd>Math.max(5,bn*.3),lst=!syS.wipe&&ld>Math.max(5,bn*.3);if(blk||lst)blocked=true;/* lst: الجهاز فقد بياناته، فلا تُحذف من كوكل */
   const ids=[...Lm.keys()];for(const id of Rm.keys())if(!Lm.has(id))ids.push(id);
   const res=[];
   for(const id of ids){
@@ -1127,7 +1222,7 @@ async function syOnce(force){
   for(const k of Object.keys(db))if(k!=='gd'&&!(k in real))delete db[k];
   Object.assign(db,real);db.gd=gd;
  }
- syS.b=syBase(M);syS.dirty=0;syS.t=Date.now();sySave();
+ syS.b=syBase(M);syS.dirty=0;delete syS.wipe;syS.t=Date.now();sySave();
  syIn=true;save();syIn=false;sySet('');
  if(got){const sh=$('#sh');if(!(sh&&sh.className==='o'))try{r()}catch(e){}toast('🔄 وصلت تحديثات من '+(by&&by!==syDev()?by:'الجهاز الآخر'))}
  if(blocked)toast('تنبيه: لم تُحذف بعض الحالات تلقائياً للأمان، راجعها يدوياً');
@@ -1370,7 +1465,7 @@ async function imTpl(){const D=await DL();if(!D)return toast('تحميل الم�
  try{await D.save({filename:'eyadati-patients.xlsx',data:new Blob([a],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})});toast('تم تنزيل النموذج')}catch(e){if(!e||e.code!=='declined')toast('تعذّر الحفظ')}}
 function vImp(){const B=(db.imps||[]);
  return `<div class="cd"><b>📥 استيراد مرضى من برنامج آخر أو من الأوراق</b><p class="mut"><b>عندك برنامج آخر؟</b> اطلب من الشركة أو من البرنامج تصدير بيانات المرضى كملف Excel (أو CSV)، ثم اختره هنا.<br><b>عندك أوراق؟</b> نزّل النموذج، املأ فيه معلومات كل مريض في سطر، ثم ارفعه هنا.</p><div class="row2"><label class="btn s up" style="margin:0">📥 اختيار ملف Excel<input type="file" accept=".xlsx,.xls,.xlsm,.ods,.csv,.tsv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden onchange="imFile(this)"></label><button class="btn s" onclick="imTpl()">⤓ تنزيل نموذج Excel فارغ</button></div><p class="mut">تراجع كل شيء قبل الحفظ. الأشعة والصور لا تنتقل مع ملف Excel. إذا كنت تستخدم أكثر من جهاز فحدّث التطبيق عليها كلها قبل الاستيراد.</p>
-${B.length?`<h4>سجل الاستيراد</h4><div class="tw"><table><thead><tr><th>التاريخ</th><th>الملف</th><th>المرضى</th><th>الديون</th><th></th></tr></thead><tbody>${B.map(q=>`<tr><td>${esc(q.d)}</td><td dir="auto">${esc(q.fn)}</td><td>${+q.n||0}</td><td>${mr(q.a)}</td><td>${q.un?'<span class="mut">تم التراجع</span>':`<button class="sm g" onclick="imUndo('${esc(q.id)}')">تراجع عن الاستيراد</button>`}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`}
+${B.length?`<h4>سجل الاستيراد</h4><div class="tw"><table><thead><tr><th>التاريخ</th><th>الملف</th><th>المرضى</th><th>الديون</th><th></th></tr></thead><tbody>${B.map(q=>`<tr><td>${esc(q.d)}</td><td dir="auto">${esc(q.fn)}</td><td>${+q.n||0}</td><td>${mr(q.a)}</td><td>${q.un?'<span class="mut">تم التراجع</span>':`<button class="sm g" onclick="${q.tr?'trUndo':'imUndo'}('${esc(q.id)}')">تراجع عن الاستيراد</button>`}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`}
 
 /* تطوير النظام */
 const CFN=[['cn','اسم العيادة المختصر (يظهر في الرسائل)'],['full','اسم العيادة الكامل (الوصفة المطبوعة والرسائل)'],['dl','أسماء الأطباء في الوصفة المطبوعة'],['ph','رقم الحجز'],['addr','عنوان العيادة (أسفل الوصفة)'],['tg','رقم تيليجرام لإرسال الأرشيف (اختياري)']];
@@ -1405,7 +1500,7 @@ async function bkExp(){
 function bkApply(txt){
  let o;try{o=JSON.parse(txt)}catch(e){return toast('الملف غير صالح')}
  if(!o||!Array.isArray(o.recs)||!Array.isArray(o.docs))return toast('هذا ليس ملف نسخة احتياطية للعيادة');
- ask('استبدال كل البيانات الحالية بالنسخة الاحتياطية ('+o.recs.length+' حالة)؟',()=>{const ph=db.ph;db=Object.assign({recs:[],exp:[],docs:[],pct:50,inv:0,rt:{}},o);if(ph)db.ph=ph;else delete db.ph;save();tab='sys';r();toast('تمت الاستعادة')});
+ ask('استبدال كل البيانات الحالية بالنسخة الاحتياطية ('+o.recs.length+' حالة)؟',()=>{const ph=db.ph;db=Object.assign({recs:[],exp:[],docs:[],pct:50,inv:0,rt:{}},o);if(ph)db.ph=ph;else delete db.ph;syS.wipe=1;sySave();save();tab='sys';r();toast('تمت الاستعادة')});
 }
 function bkImp(inp){
  const f=inp.files[0];if(!f)return;inp.value='';
@@ -1896,6 +1991,7 @@ function retryFirst(){const p=gdToken(true);p.then(()=>gdWho()).then(()=>firstRu
 let SD=[];
 function vSetup(){
  authBox(`<div class="aw st"><h2>إعداد عيادتك</h2><p class="tg">مرة واحدة فقط. يمكنك تغيير كل شيء لاحقاً من «تطوير النظام».</p>
+<div class="cd"><b>كنت تستخدم التطبيق بحساب آخر؟</b><p class="mut">أضف ملف النقل الذي جهّزته من الحساب القديم، فتعود عيادتك ومرضاك بدون إعداد.</p><label class="btn s up">📥 إضافة ملف البيانات${TRI}</label><p class="dg" id="trm"></p></div>
 <label>اسم العيادة<input id="s_cn" placeholder="مثال: عيادة الابتسامة لطب الأسنان" value="${esc((db.cfg&&db.cfg.cn)||'')}"></label>
 <label>اسمك (الطبيب صاحب العيادة)<input id="s_dn" value="${esc(cur.name&&!/@/.test(cur.name)?'د. '+cur.name.replace(/^د\.?\s*/,''):'')}"></label>
 <label>رقم الحجز (يظهر في الوصفة والرسائل)<input id="s_ph" type="tel" dir="ltr" placeholder="07XXXXXXXXX"></label>
@@ -2305,7 +2401,7 @@ async function boot(){
 }
 
 /* التحديث التلقائي */
-const APPV='1.10.0',CHG=['المزامنة مع كوكل تستمر تلقائياً أثناء الاستخدام بدون الحاجة إلى ضغط زر المزامنة كل ساعة','عند تبديل الهاتف: سجّل الدخول بنفس حساب كوكل وتعود أحدث بياناتك وصورك','حماية إضافية تمنع حذف البيانات من كوكل إذا فقد أحد الأجهزة بياناته','مخطط أسنان جديد بأشكال الأسنان الحقيقية: الدائمية بالأرقام 1–8 واللبنية بالحروف A–E، مع عرض «مختلط» للأطفال يُختار تلقائياً حسب العمر','الملخص الشهري: جدول الدخل شهراً بشهر مع المصاريف والرواتب والصافي','إضافة مصروف بتاريخ تختاره ليُحسب على شهره حتى لو أدخلته لاحقاً، مع تعديل أي مصروف سابق','الوصفة: الأدوية مطوية تحت كل قسم، وفتح قسم يغلق الآخر','وصفات الأطفال (4–14 سنة): جرعة الشراب أو الحبوب محسوبة بالوزن','إرشادات الفلورايد الوقائي حسب عمر الطفل وخطورة التسوس','العلاجات الموضعية للتقرحات الفموية: تذكير بعمل الدواء للطبيب فقط، وطريقة الاستخدام للمريض في الوصفة','إصلاح تسجيل الدخول لمن لم يعلّم مربع Google Drive في صفحة كوكل: رسالة واضحة وزر يعيد طلب الإذن','تصميم جديد بواجهتين: على التابلت قائمة جانبية ثابتة بكل الأقسام مع بطاقات وجدول، وعلى الهاتف شريط سفلي وبطاقات أقسام وقائمة مرضى مرتبة','بطاقات سريعة: عدد المرضى ودخل اليوم ومواعيد اليوم (الدخل يبقى مخفياً إذا كان القسم مقفلاً)','زر ⋮ بجانب كل مريض يجمع: الملف والوصفة وواتساب والحذف','اختيار الشهر أو السنة من زر الفلتر بجانب البحث','الجداول المالية تظهر على الهاتف كبطاقات بدون سحب يميناً ويساراً','خانات شهرية وسنوية للمرضى في ملف المرضى وكل الأقسام: كل شهر في خانته، والأشهر تتجمع داخل سنتها تلقائياً، والمريض يظهر في كل شهر راجع فيه بملف واحد','البحث يجد المريض في كل الأشهر والسنوات ويعرض خانته','الدخل والديون والملخص موزّعة على الأشهر والسنوات مع ملخص سنوي','استيراد المرضى من ملف Excel من برنامج آخر، أو من نموذج جاهز للعيادات التي تعمل بالأوراق (قسم الأرشفة)، مع مراجعة قبل الحفظ وإمكانية التراجع','الديون السابقة المستوردة منفصلة، ولا تدخل في الدخل إلا عند تسديدها','إصلاح عمود المتبقي الذي كان يظهر مقصوصاً','المتبقي يُفصل إلى «دين» عن العمل المنجز فعلاً و«باقي العلاج» الذي لم يُنجز بعد، وزر «إيقاف العلاج» عندما لا يُكمل المريض فيُلغى باقي المبلغ','زر المزامنة أصبح صغيراً ومرتباً، ويختفي عند فتح القوائم حتى لا يغطي الخيارات','عبارة جديدة أسفل اسم العيادة: توكل على الله واستعن بالله ولا تعجز!','تعديل اسم المريض أو رقمه أو عمره أو تاريخه المرضي من ملفه مرة واحدة لكل علاجاته، ودمج تلقائي عند تطابق الاسم والرقم','تنبيه للمرضى بنفس رقم الهاتف وبأسماء مختلفة (خطأ في كتابة الاسم) مع زر دمج','ملف المريض الموحّد: قسم «المرضى» يجمع كل علاجات المريض من جميع الأقسام في ملف واحد، ويميّز بين المرضى المتشابهين بالاسم برقم الهاتف مع مجموع التكلفة والمدفوع والمتبقي','عند إضافة مريض يظهر اقتراح بالمرضى المسجّلين، وبضغطة تُنقل معلوماته بدون إعادة كتابة، ويمكن إضافة علاج جديد له من ملفه مباشرة','توحيد المعلومات: تعديل الهاتف أو العمر أو التاريخ المرضي في أي علاج يُحدَّث في كل علاجات المريض','التسديد الموحّد: مبلغ واحد يتوزّع تلقائياً على علاجات المريض المتبقية ويُسجَّل في الدخل اليومي','قفل الأقسام أصبح اختيارياً: تشغيله أو إيقافه، واختيار الأقسام المقفلة، ومدة القفل التلقائي','رمز القفل مرتبط بحساب كوكل: يُنقل مع بياناتك إلى أجهزتك الأخرى، ويمكن تعيين رمز جديد في أي وقت بتأكيد حسابك بدون الرمز القديم','لم يعد المتصفح يعرض «استخدام كلمة المرور المحفوظة» عند إدخال الرمز','مزامنة الأجهزة: ما تُدخله على الهاتف يظهر على التابلت أو جهاز الاستقبال تلقائياً عند توفر الإنترنت','تخصيص البرنامج من «تطوير النظام»: إضافة أقسام جديدة وتغيير أسماء الأقسام وحقول إضافية وقوائم اختيار ونصوص رسائل واتساب'];let upT=Date.now();
+const APPV='1.11.0',CHG=['نقل البيانات إلى حساب آخر: ملف واحد بكل المرضى والصور، ترسله لنفسك وتضيفه في الحساب الجديد (قسم الأرشفة)','المزامنة مع كوكل تستمر تلقائياً أثناء الاستخدام بدون الحاجة إلى ضغط زر المزامنة كل ساعة','عند تبديل الهاتف: سجّل الدخول بنفس حساب كوكل وتعود أحدث بياناتك وصورك','حماية إضافية تمنع حذف البيانات من كوكل إذا فقد أحد الأجهزة بياناته','مخطط أسنان جديد بأشكال الأسنان الحقيقية: الدائمية بالأرقام 1–8 واللبنية بالحروف A–E، مع عرض «مختلط» للأطفال يُختار تلقائياً حسب العمر','الملخص الشهري: جدول الدخل شهراً بشهر مع المصاريف والرواتب والصافي','إضافة مصروف بتاريخ تختاره ليُحسب على شهره حتى لو أدخلته لاحقاً، مع تعديل أي مصروف سابق','الوصفة: الأدوية مطوية تحت كل قسم، وفتح قسم يغلق الآخر','وصفات الأطفال (4–14 سنة): جرعة الشراب أو الحبوب محسوبة بالوزن','إرشادات الفلورايد الوقائي حسب عمر الطفل وخطورة التسوس','العلاجات الموضعية للتقرحات الفموية: تذكير بعمل الدواء للطبيب فقط، وطريقة الاستخدام للمريض في الوصفة','إصلاح تسجيل الدخول لمن لم يعلّم مربع Google Drive في صفحة كوكل: رسالة واضحة وزر يعيد طلب الإذن','تصميم جديد بواجهتين: على التابلت قائمة جانبية ثابتة بكل الأقسام مع بطاقات وجدول، وعلى الهاتف شريط سفلي وبطاقات أقسام وقائمة مرضى مرتبة','بطاقات سريعة: عدد المرضى ودخل اليوم ومواعيد اليوم (الدخل يبقى مخفياً إذا كان القسم مقفلاً)','زر ⋮ بجانب كل مريض يجمع: الملف والوصفة وواتساب والحذف','اختيار الشهر أو السنة من زر الفلتر بجانب البحث','الجداول المالية تظهر على الهاتف كبطاقات بدون سحب يميناً ويساراً','خانات شهرية وسنوية للمرضى في ملف المرضى وكل الأقسام: كل شهر في خانته، والأشهر تتجمع داخل سنتها تلقائياً، والمريض يظهر في كل شهر راجع فيه بملف واحد','البحث يجد المريض في كل الأشهر والسنوات ويعرض خانته','الدخل والديون والملخص موزّعة على الأشهر والسنوات مع ملخص سنوي','استيراد المرضى من ملف Excel من برنامج آخر، أو من نموذج جاهز للعيادات التي تعمل بالأوراق (قسم الأرشفة)، مع مراجعة قبل الحفظ وإمكانية التراجع','الديون السابقة المستوردة منفصلة، ولا تدخل في الدخل إلا عند تسديدها','إصلاح عمود المتبقي الذي كان يظهر مقصوصاً','المتبقي يُفصل إلى «دين» عن العمل المنجز فعلاً و«باقي العلاج» الذي لم يُنجز بعد، وزر «إيقاف العلاج» عندما لا يُكمل المريض فيُلغى باقي المبلغ','زر المزامنة أصبح صغيراً ومرتباً، ويختفي عند فتح القوائم حتى لا يغطي الخيارات','عبارة جديدة أسفل اسم العيادة: توكل على الله واستعن بالله ولا تعجز!','تعديل اسم المريض أو رقمه أو عمره أو تاريخه المرضي من ملفه مرة واحدة لكل علاجاته، ودمج تلقائي عند تطابق الاسم والرقم','تنبيه للمرضى بنفس رقم الهاتف وبأسماء مختلفة (خطأ في كتابة الاسم) مع زر دمج','ملف المريض الموحّد: قسم «المرضى» يجمع كل علاجات المريض من جميع الأقسام في ملف واحد، ويميّز بين المرضى المتشابهين بالاسم برقم الهاتف مع مجموع التكلفة والمدفوع والمتبقي','عند إضافة مريض يظهر اقتراح بالمرضى المسجّلين، وبضغطة تُنقل معلوماته بدون إعادة كتابة، ويمكن إضافة علاج جديد له من ملفه مباشرة','توحيد المعلومات: تعديل الهاتف أو العمر أو التاريخ المرضي في أي علاج يُحدَّث في كل علاجات المريض','التسديد الموحّد: مبلغ واحد يتوزّع تلقائياً على علاجات المريض المتبقية ويُسجَّل في الدخل اليومي','قفل الأقسام أصبح اختيارياً: تشغيله أو إيقافه، واختيار الأقسام المقفلة، ومدة القفل التلقائي','رمز القفل مرتبط بحساب كوكل: يُنقل مع بياناتك إلى أجهزتك الأخرى، ويمكن تعيين رمز جديد في أي وقت بتأكيد حسابك بدون الرمز القديم','لم يعد المتصفح يعرض «استخدام كلمة المرور المحفوظة» عند إدخال الرمز','مزامنة الأجهزة: ما تُدخله على الهاتف يظهر على التابلت أو جهاز الاستقبال تلقائياً عند توفر الإنترنت','تخصيص البرنامج من «تطوير النظام»: إضافة أقسام جديدة وتغيير أسماء الأقسام وحقول إضافية وقوائم اختيار ونصوص رسائل واتساب'];let upT=Date.now();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{})}
 async function upChk(man){
  const um=t=>{const e=document.getElementById('upm');if(e&&man)e.textContent=t};
