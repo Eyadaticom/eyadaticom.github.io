@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="عيادتي">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="1.12.0">
+<meta name="app-version" content="1.13.0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>عيادتي</title>
 <meta name="theme-color" content="#0E6B73">
@@ -253,6 +253,7 @@ body.ph #gdb{padding:8px 16px!important;background:#fff!important;color:var(--pr
 body.ph:has(#fab.s) main,body.ph:has(#gdb) main{padding-bottom:96px}
 body.ph #tt{bottom:calc(var(--nh,62px) + 84px)}
 body.ph #gdb{min-height:50px!important}
+.pli.pr{cursor:default;flex-wrap:wrap}.pli.pr:active{background:none}.pr .btn,.pr .sm{min-height:44px;display:inline-flex;align-items:center;text-decoration:none}.pr .btn{padding:8px 16px}.pli.off{opacity:.6}a.btn{text-decoration:none}.btn.red{background:var(--acc)}.prh{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.prh .btn{min-height:44px;display:inline-flex;align-items:center;gap:8px}.prp{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}.prf{padding:12px 14px}.prf label{margin:0 0 8px}details.cd>summary{cursor:pointer;font-weight:700;min-height:32px}
 </style>
 </head>
 <body>
@@ -301,7 +302,7 @@ function toast(t){const e=$('#tt');e.innerHTML='<span>'+esc(t)+'</span>';setTime
 function sheet(h,nc){$('#sh').innerHTML=(nc?'<div class="bk"></div>':'<div class="bk" onclick="closeSheet()"></div>')+'<div class="pn">'+h+'</div>';$('#sh').className='o'}
 function closeSheet(){$('#sh').className='';$('#sh').innerHTML=''}
 function ask(m,fn){sheet('<h3>'+m+'</h3><button class="btn" id="ok">تأكيد</button>');$('#ok').onclick=()=>{closeSheet();fn()}}
-const TL={pt:'المرضى (الملف الموحّد)',ext:'مرضى القلع',comp:'مرضى الحشوات الضوئية',rct:'مرضى حشوات الجذور',imp:'مرضى الزراعة',ortho:'مرضى التقويم',crown:'مرضى التغليفات والجسور الثابتة',clean:'مرضى التنظيف والتبييض',cosm:'مرضى التجميل',rx:'الوصفة الطبية',debt:'ديون المرضى',cdebt:'ديون العيادة للمختبرات والشركات',exp:'قائمة المشتريات والمصاريف',inc:'قائمة الدخل اليومي',mon:'الملخص الشهري',sys:'تطوير النظام',arch:'الأرشفة'};
+const TL={pt:'المرضى (الملف الموحّد)',ext:'مرضى القلع',comp:'مرضى الحشوات الضوئية',rct:'مرضى حشوات الجذور',imp:'مرضى الزراعة',ortho:'مرضى التقويم',crown:'مرضى التغليفات والجسور الثابتة',clean:'مرضى التنظيف والتبييض',cosm:'مرضى التجميل',rx:'الوصفة الطبية',promo:'الترويج والإعلانات',debt:'ديون المرضى',cdebt:'ديون العيادة للمختبرات والشركات',exp:'قائمة المشتريات والمصاريف',inc:'قائمة الدخل اليومي',mon:'الملخص الشهري',sys:'تطوير النظام',arch:'الأرشفة'};
 const HX=[['dia','سكري'],['htn','ضغط'],['blood','سيولة دم'],['heart','أمراض قلب'],['pen','حساسية البنسلين'],['preg','حامل'],['epi','صرع']];
 const LK=['debt','cdebt','exp','inc','mon','sys','arch'],PH='-';
 /* قفل الأقسام: اختياري، والرمز مرتبط بحساب كوكل ويُحفظ مشفّراً مع بيانات الحساب */
@@ -340,7 +341,7 @@ function r(){
  uiNav();
  {const dm=arDue(),b=$('#rmb');if(b)b.innerHTML=(dm&&tab!=='arch'?`<div class="cd rmd"><b>📦 حان موعد أرشفة شهر ${dm}</b><p class="mut">احفظ نسخة من كل المعلومات وأرسلها إلى تيليجرام لحمايتها من الضياع.</p><button class="btn" onclick="go('arch')">فتح الأرشفة</button></div>`:'')+licBar()}
  if(isLk(tab)&&!adm){$('#m').innerHTML=vLock();return}
- $('#m').innerHTML=({pt:vPt,debt:vDebt,cdebt:vCDebt,exp:vExp,inc:vInc,mon:vMon,sys:vSys,arch:vArch,rx:vRx}[tab]||(()=>vList(tab)))();
+ $('#m').innerHTML=({pt:vPt,debt:vDebt,cdebt:vCDebt,exp:vExp,inc:vInc,mon:vMon,sys:vSys,arch:vArch,rx:vRx,promo:vPromo}[tab]||(()=>vList(tab)))();
  if(tab==='rx')pp();
 }
 /* حسابات */
@@ -1141,7 +1142,7 @@ new MutationObserver(()=>{const el=document.getElementById('gdc');if(el&&!el.dat
 setInterval(gdAuto,30*60e3);addEventListener('online',()=>setTimeout(gdAuto,5000));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(gdAuto,3000)});
 /* مزامنة الأجهزة: الأجهزة عبر كوكل درايف (دمج ذكي بدون فقدان بيانات) */
-const SYF='ayadati-sync.json',SYC=['recs','exp','dev','staff','imps'],SYO=['ptNo','cfg','rt','pm','ds','dsf','tl','ls','wt','cf','lk'];
+const SYF='ayadati-sync.json',SYC=['recs','exp','dev','staff','imps'],SYO=['ptNo','cfg','rt','pm','ds','dsf','tl','ls','wt','cf','lk','promo','prNo','prS','del'];
 let syBusy=false,syT=null,syMsg='',syIn=false,syEd=0,syS={};
 const syK=()=>'ay_sync:'+(cur&&cur.email);
 function syLoad(){try{syS=JSON.parse(localStorage.getItem(syK())||'{}')||{}}catch(e){syS={}}}
@@ -1159,12 +1160,14 @@ function syBase(o){const b={i:{},s:{}};
  return b}
 function syMerge(L,R,B){
  const out={},first=!B.i;let blocked=false;
+ /* ما حذفه المستخدم عمداً لا يُحسب فقداناً للبيانات */
+ const DX=Object.assign({},L.del,R.del);
  /* استيراد تم التراجع عنه على أحد الأجهزة: تُحذف ملفاته من كل الأجهزة */
  const UN=new Set([...(L.imps||[]),...(R.imps||[])].filter(q=>q&&q.un).map(q=>q.id));if(UN.size){const f=a=>(a||[]).filter(x=>!(x&&((x.tr&&UN.has(x.tr))||(x.type==='old'&&UN.has(x.src)&&!imKeep(x)))));L=Object.assign({},L);R=Object.assign({},R);['recs','exp','staff','xin'].forEach(k=>{if(L[k])L[k]=f(L[k]);if(R[k])R[k]=f(R[k])})}
  for(const c of SYC){
   const bm=B.i?(B.i[c]||{}):null,Lm=new Map(),Rm=new Map();
   (L[c]||[]).forEach(x=>{if(x&&x.id!=null)Lm.set(x.id,x)});(R[c]||[]).forEach(x=>{if(x&&x.id!=null)Rm.set(x.id,x)});
-  let rd=0,ld=0,bn=0;if(bm)for(const id in bm){bn++;if(!Rm.has(id)&&Lm.has(id)&&syH(Lm.get(id))===bm[id])rd++;if(!Lm.has(id)&&Rm.has(id)&&syH(Rm.get(id))===bm[id])ld++}
+  let rd=0,ld=0,bn=0;if(bm)for(const id in bm){bn++;if(DX[id])continue;if(!Rm.has(id)&&Lm.has(id)&&syH(Lm.get(id))===bm[id])rd++;if(!Lm.has(id)&&Rm.has(id)&&syH(Rm.get(id))===bm[id])ld++}
   const blk=rd>Math.max(5,bn*.3),lst=!syS.wipe&&ld>Math.max(5,bn*.3);if(blk||lst)blocked=true;/* lst: الجهاز فقد بياناته، فلا تُحذف من كوكل */
   const ids=[...Lm.keys()];for(const id of Rm.keys())if(!Lm.has(id))ids.push(id);
   const res=[];
@@ -1173,7 +1176,7 @@ function syMerge(L,R,B){
    const lc=b===undefined?!!l:hl!==b,rc=b===undefined?!!r:hr!==b;let v;
    if(!rc)v=l;else if(!lc)v=r;else if(hl===hr)v=l;else if(!l||!r)v=l||r;
    else{const tl=+l._t||0,tr=+r._t||0,big=JSON.stringify(l).length>=JSON.stringify(r).length?l:r;v=first?big:(tl>tr?l:tr>tl?r:big)}
-   if(!v&&blk&&l)v=l;if(!v&&lst&&r)v=r;
+   if(!v&&!DX[id]){if(blk&&l)v=l;else if(lst&&r)v=r}
    if(v)res.push(v)}
   out[c]=res}
  const S=B.s||{},sc=(lv,rv,b)=>{const hl=syH(lv),hr=syH(rv);if(b===undefined)return rv!==undefined?rv:lv;const lc=hl!==b,rc=hr!==b;if(!rc)return lv;if(!lc)return rv;return lv};
@@ -1549,8 +1552,8 @@ function det(x){let s=isCS(x.type)?esc((x.teeth||[]).join(' ')):det0(x);const f=
 /* نصوص رسائل واتساب */
 const WT=[['vis','تذكير بالموعد','{الاسم} {العيادة} {اليوم} {الموعد} {الساعة} {رقم_العيادة}'],['pay','إشعار استلام مبلغ','{الاسم} {المبلغ} {التاريخ} {الخدمة} {المتبقي} {العيادة}'],['rem','تذكير بالمبلغ المتبقي','{الاسم} {المبلغ} {الخدمة} {العيادة} {رقم_العيادة}'],['gen','رسالة عامة','{الاسم} {العيادة} {اسم_العيادة_الكامل} {رقم_العيادة}']];
 function tpl(k,v){const t=((db.wt||{})[k]||'').trim();if(!t)return '';v=Object.assign({'العيادة':cfg().cn,'اسم_العيادة_الكامل':cfg().full,'رقم_العيادة':cfg().ph},v);return t.replace(/\{([^{}]+)\}/g,(m,n)=>v[n.trim()]!=null?String(v[n.trim()]):'')}
-const visMsg=(n,nv,nt)=>tpl('vis',{'الاسم':n,'اليوم':nv?WKD[new Date(nv+'T12:00:00').getDay()]:'','الموعد':nv||'','الساعة':nt?tfmt(nt):''})||visMsg0(n,nv,nt);
-const wtxt=(n,a,d,m,sv)=>tpl('pay',{'الاسم':n,'المبلغ':money(a),'التاريخ':d||'','الخدمة':sv||'','المتبقي':m>0?money(m):'0'})||wtxt0(n,a,d,m,sv);
+const visMsg=(n,nv,nt)=>(tpl('vis',{'الاسم':n,'اليوم':nv?WKD[new Date(nv+'T12:00:00').getDay()]:'','الموعد':nv||'','الساعة':nt?tfmt(nt):''})||visMsg0(n,nv,nt))+prAuto();
+const wtxt=(n,a,d,m,sv)=>(tpl('pay',{'الاسم':n,'المبلغ':money(a),'التاريخ':d||'','الخدمة':sv||'','المتبقي':m>0?money(m):'0'})||wtxt0(n,a,d,m,sv))+prAuto();
 const remMsg=(n,a,sv)=>tpl('rem',{'الاسم':n,'المبلغ':money(a),'الخدمة':sv||''})||('مرحباً '+n+'، نذكّركم بالمبلغ المتبقي لدى '+cfg().cn+(sv?' عن '+sv:'')+': '+money(a)+' دينار.');
 const genMsg=n=>tpl('gen',{'الاسم':n})||('مرحباً '+n+'، معكم '+cfg().full+'. ');
 const WTD={vis:()=>visMsg0('{الاسم}','',''),pay:()=>wtxt0('{الاسم}',25000,'{التاريخ}',0,'{الخدمة}'),rem:()=>'مرحباً {الاسم}، نذكّركم بالمبلغ المتبقي لدى {العيادة} عن {الخدمة}: {المبلغ} دينار.',gen:()=>'مرحباً {الاسم}، معكم {اسم_العيادة_الكامل}. '};
@@ -2307,7 +2310,7 @@ function dzSave(){if(DZ.tpl==='custom'&&!DZ.bg)return toast('ارفع صورة �
 
 /* ===== واجهة الهاتف وواجهة التابلت (1.6.0) ===== */
 const TTH='<path d="M12 5.4C10.6 4.3 9 3.5 7.4 3.5 4.9 3.5 3.4 5.6 3.4 8.2c0 2 .8 3.4 1.3 5.2.6 2.3.7 7.1 2.7 7.1 1.9 0 1.5-5.4 4.6-5.4s2.7 5.4 4.6 5.4c2 0 2.1-4.8 2.7-7.1.5-1.8 1.3-3.2 1.3-5.2 0-2.6-1.5-4.7-4-4.7-1.6 0-3.2.8-4.6 1.9z"/>';
-const ICO={home:'<path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5h4v5"/>',ext:TTH.replace('/>',' class="f"/>'),comp:TTH+'<path class="f" d="M8 6.6h8l-1.4 4H9.4z"/>',rct:TTH+'<path d="M9 9.5c0 3-.9 5.5-1.3 8M15 9.500c0 3 .9 5.5 1.3 8M8.5 8.500h7"/>',
+const ICO={promo:'<path d="M4 10v4.500h3.500L16 19V5.500L7.500 10zM19 9.500a4 4 0 0 1 0 5.500M7.5 14.500 9 20h2.500l-1-4.300"/>',home:'<path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5h4v5"/>',ext:TTH.replace('/>',' class="f"/>'),comp:TTH+'<path class="f" d="M8 6.6h8l-1.4 4H9.4z"/>',rct:TTH+'<path d="M9 9.5c0 3-.9 5.5-1.3 8M15 9.500c0 3 .9 5.5 1.3 8M8.5 8.500h7"/>',
 imp:'<path d="M6.5 8.500C5 4 8.5 2.5 12 4c3.5-1.5 7 0 5.5 4.500zM9.5 11.500h5M9 14h6M9.5 16.500h5M10.3 19h3.400M12 8.500V22"/>',ortho:TTH+'<path d="M2 9.500h20"/><rect class="f" x="9.5" y="7.5" width="5" height="4" rx="1"/>',crown:'<path d="M4 9.5 6.5 13 12 6l5.5 7L20 9.5 18.5 18h-13zM5.5 21h13"/>',
 clean:'<path d="M10 3.5 11.8 9l5.7 2-5.7 2L10 18.5 8.2 13 2.5 11l5.7-2zM18.5 3v4M16.5 5h4M18.5 16.500v4M16.5 18.500h4"/>',cosm:'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14c1.8 2.6 5.2 2.6 7 0M9 9.500v.1M15 9.500v.1"/>',cs:TTH+'<path d="M12 8v4M10 10h4"/>',
 care:'<path d="M4 20V8h16v12zM9 8V4.500h6V8M12 11v6M9 14h6"/>',rx:'<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.500V3h6v1.500M8.5 10h7M8.5 13.500h7M8.5 17h4"/>',fin:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.8"/><path d="M6 12v.1M18 12v.1"/>',debt:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',cdebt:'<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',
@@ -2341,16 +2344,16 @@ function uiNav(){
  const b=(k,c)=>`<button class="sdb ${c||'u'}${tab===k?' on':''}"${tab===k?' aria-current="page"':''} onclick="drw(0);go('${k}')">${ic(k==='pt'?'home':k)}<span>${esc(k==='pt'?'الرئيسية والملف الموحّد':shN(k))}</span></button>`;
  const g=(i,t,L)=>`<div class="sdg">${ic(i)}${t}${L&&L.some(lkd)?ic('lk','lk'):''}</div>`;
  $('#side').innerHTML=`<div class="sdh"><img class="lg" src="${APPLOGO}" width="42" height="42" alt=""><div><b>${esc(cfg().cn)}</b><small>${MOTTO}</small></div><div class="uh"></div></div>
-<nav class="sdl" aria-label="أقسام البرنامج">${b('pt','t')}${g('care','العيادة والعلاجات')}${sec.map(k=>b(k)).join('')}${b('rx','t')}${g('fin','المالية والمصاريف',FIN)}${FIN.map(k=>b(k)).join('')}${g('adm','الإدارة والأرشفة',MNG)}${MNG.map(k=>b(k)).join('')}</nav>
+<nav class="sdl" aria-label="أقسام البرنامج">${b('pt','t')}${g('care','العيادة والعلاجات')}${sec.map(k=>b(k)).join('')}${b('rx','t')}${b('promo','t')}${g('fin','المالية والمصاريف',FIN)}${FIN.map(k=>b(k)).join('')}${g('adm','الإدارة والأرشفة',MNG)}${MNG.map(k=>b(k)).join('')}</nav>
 <div class="sdf">${adm&&lkOn()?'<button onclick="drw(0);lockNow()">🔓 الأقسام مفتوحة، اضغط للقفل</button>':''}${licSoon()?`<button class="w" onclick="drw(0);licAsk()">باقي ${dayN(lic.left)} ${lic.kind==='trial'?'في التجربة':'في الاشتراك'} - طلب كود</button>`:''}<button onclick="drw(0);userMenu()">الحساب والحفظ في كوكل</button></div>`;
  $('.sdl').scrollTop=st;const on=$('.sdb.on');if(on){const q=$('.sdl');if(on.offsetTop<q.scrollTop+60||on.offsetTop>q.scrollTop+q.clientHeight)q.scrollTop=on.offsetTop-q.clientHeight/2}
  const uh=$('.uh');if(uh)uh.innerHTML=$('#usr').innerHTML;
  /* شريط الهاتف السفلي */
- const grp=FIN.includes(tab)?'f':MNG.includes(tab)?'m':tab==='rx'?'r':'p';
+ const grp=FIN.includes(tab)?'f':MNG.includes(tab)||tab==='promo'?'m':tab==='rx'?'r':'p';
  const n=(q,i,t,k,L)=>`<button class="${grp===q?'on':''}"${grp===q?' aria-current="page"':''} onclick="go('${k}')">${ic(i)}${L&&L.every(lkd)?ic('lk','lk'):''}${t}</button>`;
  $('#nav').innerHTML=n('p','ppl','المرضى','pt')+n('r','rx','الوصفة','rx')+n('f','fin','المالية',lkd('inc')&&!lkd('debt')?'debt':'inc',FIN)+n('m','sys','الإعدادات','sys',MNG);
  /* بطاقات الأقسام أعلى الشاشة على الهاتف */
- const L=uiM!=='ph'||grp==='r'?[]:grp==='f'?FIN:grp==='m'?['sys','arch']:['pt'].concat(sec),t=$('#top'),sx=t.scrollLeft;
+ const L=uiM!=='ph'||grp==='r'?[]:grp==='f'?FIN:grp==='m'?['promo','sys','arch']:['pt'].concat(sec),t=$('#top'),sx=t.scrollLeft;
  t.innerHTML=L.map(k=>`<button class="${tab===k?'on':''}" onclick="go('${k}')">${ic(icT(k))}${lkd(k)?ic('lk','lk'):''}${esc(shN(k))}</button>`).join('');
  if(L.length){t.scrollLeft=sx;const a=t.querySelector('.on');if(a){const x=a.getBoundingClientRect(),y=t.getBoundingClientRect();if(x.left<y.left+20||x.right>y.right-20)t.scrollLeft+=x.left-y.left-(y.width-x.width)/2}}
  const f=$('#fab'),sh=grp==='p';f.className=sh?'s':'';f.innerHTML=sh?ic('plus')+(tab==='pt'?'مريض جديد':'إضافة مريض'):'';f.onclick=()=>tab==='pt'?ptNew():nw(tab);
@@ -2394,7 +2397,86 @@ function ptTbl(A,f){
  if(uiM==='ph')return L.map(g=>`<div class="pli" onclick="${op(g)}">${av(g.name)}<div class="m"><b>${esc(g.name)}${du(g)}</b><small>${ptTypes(g).map(t=>esc(secN(t))).join('، ')}</small><small>${su(g)}</small>${hxS(g.h,g.hx)}${f?`<div>${fChips('pt',g)}</div>`:''}</div><div class="e">${dmy(g.last)}${rmTxt(g.due,g.debt-g.due)}</div>${ptB(`ptMnu(${esc(JSON.stringify(g.k))})`)}</div>`).join('')+mb;
  return `<div class="tw"><table class="pt3"><thead><tr><th>المريض</th><th>${f?'الخانة':'العلاجات'}</th><th class="c9">آخر زيارة</th><th class="c9">التكلفة</th><th>المدفوع</th><th>المتبقي</th><th></th></tr></thead><tbody>${L.map(g=>`<tr onclick="${op(g)}"><td><div class="nmc">${av(g.name)}<div><b>${esc(g.name)}${du(g)}</b><small>${su(g)}</small>${hxS(g.h,g.hx)}</div></div></td><td>${f?fChips('pt',g):ty(g)}</td><td class="n c9">${dmy(g.last)}</td><td class="n c9">${money(g.cost)}</td><td class="n">${money(g.paid)}</td>${remCell(g.due,g.debt-g.due)}<td>${ptB(`ptMnu(${esc(JSON.stringify(g.k))})`)}</td></tr>`).join('')}</tbody></table></div>${mb}`}
 function ptMnu(k){const g=ptOf(k);if(!g)return;const j=esc(JSON.stringify(k)),l=g.recs[g.recs.length-1].id;
- sheet(`<h3>${esc(g.name)}</h3><div class="mnu"><button onclick="ptOpen(${j})">${ic('file')}فتح الملف الموحّد</button><button onclick="ptEdit(${j})">${ic('edit')}تعديل معلومات المريض</button><button onclick="closeSheet();rxFor('${l}')">${ic('rx')}كتابة وصفة</button>${g.phone?`<button onclick="closeSheet();wm('${l}')">${ic('wa')}رسالة واتساب</button>`:''}</div>`)}
+ sheet(`<h3>${esc(g.name)}</h3><div class="mnu"><button onclick="ptOpen(${j})">${ic('file')}فتح الملف الموحّد</button><button onclick="ptEdit(${j})">${ic('edit')}تعديل معلومات المريض</button><button onclick="closeSheet();rxFor('${l}')">${ic('rx')}كتابة وصفة</button>${g.phone?`<button onclick="closeSheet();wm('${l}')">${ic('wa')}رسالة واتساب</button>`:''}<button class="del" onclick="ptDel(${j})">${ic('del')}حذف ملف المريض</button></div>`)}
+/* حذف ملف المريض بكل علاجاته، مع تراجع فوري */
+let ptUn=null;
+function ptDel(k){const g=ptOf(k);if(!g)return;
+ sheet(`<h3>حذف ملف ${esc(g.name)}؟</h3><p>سيُحذف الملف كاملاً: <b>${g.recs.length}</b> ${g.recs.length>1?'علاجات':'علاج'} (${ptTypes(g).map(t=>esc(secN(t))).join('، ')}) مع الجلسات والأشعة والصور والمواعيد، من كل الأجهزة المرتبطة.</p>${g.paid>0?`<p class="dg">⚠ هذا المريض دفع ${money(g.paid)} د.ع، وحذفه يُنقص الدخل اليومي والملخص الشهري والحصص بهذا المبلغ.</p>`:''}${g.due>0?`<p class="dg">⚠ عليه دين ${money(g.due)} د.ع سيُحذف أيضاً.</p>`:''}<div class="row2"><button class="btn red" onclick="ptDelGo(${esc(JSON.stringify(k))})">نعم، احذف الملف</button><button class="btn s" onclick="closeSheet()">إلغاء</button></div>`)}
+function ptDelGo(k){const g=ptOf(k);if(!g)return closeSheet();const I=new Set(g.recs.map(x=>x.id));
+ ptUn={name:g.name,recs:g.recs};db.recs=db.recs.filter(x=>!I.has(x.id));db.del=db.del||{};I.forEach(id=>{db.del[id]=Date.now()});ptK=null;save();r();
+ sheet(`<h3>تم حذف ملف ${esc(g.name)}</h3><p class="mut">إذا كان الحذف بالخطأ فاضغط «تراجع» الآن. بعد إغلاق هذه النافذة لا يمكن التراجع من هنا.</p><div class="row2"><button class="btn" onclick="ptUn=null;closeSheet()">تم</button><button class="btn s" onclick="ptUndo()">↩ تراجع عن الحذف</button></div>`,1)}
+function ptUndo(){if(!ptUn)return closeSheet();const u=ptUn;ptUn=null;u.recs.forEach(x=>{if(db.del)delete db.del[x.id];if(!db.recs.some(q=>q.id===x.id))db.recs.push(x)});save();closeSheet();r();toast('✓ عاد ملف '+u.name)}
+
+/* الترويج والإعلانات
+   db.promo: نص الإعلان وروابط الصفحات | db.prNo: من لا يريد الإعلانات | db.prS: من أُرسل له الإعلان الحالي (رقم الهاتف ← رقم الإعلان) */
+const PRT=[['عرض جديد','مرحباً {الاسم}، من {العيادة} نقدّم لكم عرضنا الجديد:\n[اكتب تفاصيل العرض والسعر ومدته هنا]\nللحجز والاستفسار: {رقم_العيادة}'],
+['تنظيف وتبييض','مرحباً {الاسم}، ابتسامتكم تهمّنا. يوجد لدى {العيادة} عرض على تنظيف وتبييض الأسنان:\n[اكتب السعر ومدة العرض هنا]\nللحجز: {رقم_العيادة}'],
+['فحص دوري','مرحباً {الاسم}، تنصحكم {العيادة} بفحص أسنانكم دورياً لاكتشاف أي مشكلة مبكراً. يسعدنا استقبالكم، وللحجز: {رقم_العيادة}'],
+['تهنئة','مرحباً {الاسم}، تتقدّم لكم {العيادة} بأطيب التهاني، وكل عام وأنتم بخير وابتسامتكم أجمل.'],
+['تابعوا صفحاتنا','مرحباً {الاسم}، تابعوا صفحات {العيادة} لمشاهدة نتائج أعمالنا وآخر العروض والنصائح.']];
+const PRL=[['fb','فيسبوك','https://www.facebook.com/',/(^|\.)(facebook\.com|fb\.com|fb\.me)$/],['ig','انستغرام','https://www.instagram.com/',/(^|\.)instagram\.com$/],['tt','تيك توك','https://www.tiktok.com/@',/(^|\.)tiktok\.com$/]];
+const prG=()=>Object.assign({t:PRT[0][1],ln:1,st:1,au:0,c:'1'},db.promo||{});
+function prSet(k,v){db.promo=db.promo||{};db.promo[k]=v;save()}
+function prLinks(){const p=prG();return PRL.filter(q=>p[q[0]]).map(q=>q[1]+': '+p[q[0]]).join('\n')}
+function prAuto(){const p=prG(),l=p.au?prLinks():'';return l?'\n\nتابعوا صفحاتنا:\n'+l:''}
+/* رابط كامل أو اسم المستخدم فقط */
+function prUrl(k,v){v=String(v||'').trim();if(!v)return '';const q=PRL.find(x=>x[0]===k);
+ if(/^@?[\w.\-]+$/.test(v)&&!/\.(com|me)$/i.test(v))return q[2]+v.replace(/^@/,'');
+ try{const u=new URL(/^https?:\/\//i.test(v)?v:'https://'+v);if(!q[3].test(u.hostname))return null;u.protocol='https:';return u.href}catch(e){return null}}
+function prLk(k,e){const u=prUrl(k,e.value);if(u===null){toast('الرابط غير صحيح، انسخه من صفحة العيادة نفسها');e.value=prG()[k]||'';return}prSet(k,u);e.value=u;prPv();toast(u?'✓ تم حفظ الرابط':'تم حذف الرابط')}
+/* نص الرسالة. بدون اسم = النص الموحّد لقائمة البث */
+function prMsg(n){const p=prG(),V={'العيادة':cfg().cn,'اسم_العيادة_الكامل':cfg().full,'رقم_العيادة':cfg().ph};let t=String(p.t||'');
+ t=n?t.replace(/\{الاسم\}/g,()=>n):t.replace(/[ \t]*\{الاسم\}/g,'');t=t.replace(/\{([^{}\n]+)\}/g,(m,k)=>V[k.trim()]!=null?V[k.trim()]:m).trim();
+ const l=p.ln?prLinks():'';if(l)t+='\n\nتابعوا صفحاتنا:\n'+l;if(p.st)t+='\n\nلإيقاف رسائل العروض أرسلوا كلمة: توقف';return t}
+const prBad=()=>{const t=String(prG().t||'');return !t.trim()?'اكتب نص الإعلان أولاً':/\[[^\]]*\]/.test(t)?'أكمل الكلام الموجود بين القوسين [ ] في نص الإعلان أولاً':/\{رقم_العيادة\}/.test(t)&&!cfg().ph?'اكتب رقم الحجز في «تطوير النظام» أولاً، أو احذف {رقم_العيادة} من النص':''};
+/* رقم واحد = رسالة واحدة، حتى لو كان لأكثر من مريض من نفس العائلة */
+const prOk=d=>/^7\d{9}$/.test(d)||(d.length>=11&&d.length<=15&&d[0]!=='0');
+const prInt=d=>/^7\d{9}$/.test(d)?'964'+d:d;
+function prAll(){const M=new Map();let no=0;ptAll().forEach(g=>{const d=phN(g.phone);if(!prOk(d)){no++;return}let e=M.get(d);if(!e){e={d,ph:g.phone,L:[],ty:new Set(),last:''};M.set(d,e)}e.L.push(g.name);g.recs.forEach(x=>e.ty.add(x.type));if(g.last>=e.last){e.last=g.last;e.name=g.name}});
+ const p=prG(),N=db.prNo||{},S=db.prS||{};const A=[...M.values()];A.forEach(e=>{e.off=!!N[e.d];e.sent=S[e.d]===p.c});A.sort((a,b)=>b.last.localeCompare(a.last)||a.name.localeCompare(b.name,'ar'));A.no=no;return A}
+let prF='',prQ='';
+const prAud=()=>prAll().filter(e=>!prF||e.ty.has(prF));
+const prHref=e=>esc('https://wa.me/'+prInt(e.d)+'?text='+encodeURIComponent(prMsg(e.name)));
+function prMark(d){db.prS=db.prS||{};db.prS[d]=prG().c;save()}
+function prTap(ev0,d){const b=prBad();if(b){ev0.preventDefault();return toast(b)}prMark(d);setTimeout(prUp,500)}
+function prOff(d){db.prNo=db.prNo||{};if(db.prNo[d])delete db.prNo[d];else db.prNo[d]=1;save();prUp();toast(db.prNo[d]?'لن تُرسل له إعلانات بعد الآن':'✓ عاد إلى قائمة الإعلانات')}
+function prNew(){ask('بدء إعلان جديد؟ تُصفَّر علامات «تم الإرسال» لكل المرضى، ويبقى النص لتعدّله.',()=>{prSet('c',uid());db.prS={};save();r()})}
+function prTpl(i){const go2=()=>{prSet('t',PRT[i][1]);r()},t=prG().t;if(t.trim()&&!PRT.some(q=>q[1]===t))ask('استبدال النص الحالي بنموذج «'+PRT[i][0]+'»؟',go2);else go2()}
+function prPv(){const e=$('#prp');if(!e)return;const a=prAud().find(x=>!x.off);e.textContent=prMsg(a?a.name:'أحمد علي')}
+function prUp(){const a=$('#prl'),b=$('#prn');if(a)a.innerHTML=prList();if(b)b.innerHTML=prHead();prPv()}
+/* الإرسال المتتابع: مريض بعد مريض */
+let prSk=new Set();
+const prNx=()=>prAud().filter(e=>!e.off&&!e.sent&&!prSk.has(e.d));
+function prGo(){const b=prBad();if(b)return toast(b);prSk=new Set();if(!prNx().length)return toast('تم الإرسال للجميع. لإعلان آخر اضغط «إعلان جديد»');prStep()}
+function prStep(){const Q=prNx(),A=prAud().filter(e=>!e.off),n=A.filter(e=>e.sent).length;
+ if(!Q.length){closeSheet();prUp();return toast(prSk.size?'انتهت القائمة، وتم تخطي '+prSk.size:'✓ انتهى الإرسال لكل المرضى')}
+ const e=Q[0];sheet(`<h3>إرسال الإعلان</h3><p class="mut">أُرسل إلى ${n} من ${A.length}</p><div class="pli pr" style="border:0;padding:0">${av(e.name)}<div class="m"><b>${esc(e.name)}</b><small dir="ltr" style="text-align:right">${esc(e.ph)}</small></div></div><div class="prp">${esc(prMsg(e.name))}</div><a class="btn" style="display:block;text-align:center" target="_blank" rel="noopener" href="${prHref(e)}" onclick="prMark('${e.d}');setTimeout(prStep,600)">فتح واتساب لإرسالها</a><p class="mut">اضغط زر الإرسال داخل واتساب ثم ارجع إلى هنا، وستجد المريض التالي جاهزاً.</p><div class="row2"><button class="btn s" onclick="prSk.add('${e.d}');prStep()">تخطي</button><button class="btn s" onclick="closeSheet();prUp()">إيقاف مؤقت</button></div>`,1)}
+/* رسالة واحدة للكل عبر قائمة بث واتساب */
+let prImg=null;
+async function prCopy(q){try{await navigator.clipboard.writeText(prMsg(''));if(!q)toast('✓ تم نسخ النص');return true}catch(e){if(!q)toast('تعذّر النسخ، انسخ النص يدوياً');return false}}
+function prPic(i){prImg=i.files[0]||null;const e=$('#prim');if(e)e.textContent=prImg?'✓ الصورة: '+prImg.name:''}
+async function prShare(){const b=prBad();if(b)return toast(b);const t=prMsg('');prCopy(1);
+ try{if(prImg&&navigator.canShare&&navigator.canShare({files:[prImg]})){await navigator.share({files:[prImg],text:t});return}
+  if(!prImg&&navigator.share){await navigator.share({text:t});return}}catch(e){if(e&&e.name==='AbortError')return}
+ toast(prImg?'هذا الجهاز لا يسمح بمشاركة الصورة من هنا. نُسخ النص، أرفق الصورة من واتساب':'نُسخ النص، افتح واتساب والصقه في قائمة البث')}
+const vcE=s=>String(s||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,' ').replace(/([,;])/g,'\\$1');
+function prVcf(){return prAud().filter(e=>!e.off).map(e=>{const n=vcE(e.name+' - '+cfg().cn);return ['BEGIN:VCARD','VERSION:3.0','N:;'+n+';;;','FN:'+n,'TEL;TYPE=CELL:+'+prInt(e.d),'END:VCARD'].join('\r\n')}).join('\r\n')+'\r\n'}
+async function prSaveV(){const n=prAud().filter(e=>!e.off).length;if(!n)return toast('لا توجد أرقام لحفظها');const D=await DL();if(!D)return toast('الحفظ غير متاح هنا');
+ try{await D.save({filename:'clinic-contacts-'+today()+'.vcf',data:new Blob([prVcf()],{type:'text/vcard;charset=utf-8'})});toast('تم تجهيز '+n+' جهة اتصال، افتح الملف لإضافتها')}catch(e){if(!e||e.code!=='declined')toast('تعذّر حفظ الملف على هذا الجهاز')}}
+function prHead(){const A=prAll(),B=prAud().filter(e=>!e.off),n=B.filter(e=>e.sent).length,l=B.length-n;
+ return `<p class="cnt" style="padding:0">أرقام المستلمين: <b>${B.length}</b> · أُرسل: <b>${n}</b> · الباقي: <b>${l}</b>${A.no?` · بلا رقم صحيح: ${A.no}`:''}</p><div class="prh"><button class="btn" onclick="prGo()">${ic('wa')}${n&&l?'متابعة الإرسال':'بدء الإرسال'}${l?' ('+l+')':''}</button><button class="btn s" onclick="prNew()">إعلان جديد</button></div>`}
+function prList(){const q=nmN(prQ),qd=phN(prQ),A=prAud().filter(e=>!String(prQ).trim()||(q&&e.L.some(n=>nmN(n).includes(q)))||(qd&&e.d.includes(qd)));
+ if(!A.length)return '<p class="em">لا توجد أرقام هنا بعد.</p>';
+ return A.slice(0,lim).map(e=>`<div class="pli pr${e.off?' off':''}">${av(e.name)}<div class="m"><b>${esc(e.name)}</b><small dir="ltr" style="text-align:right">${esc(e.ph)}</small>${e.L.length>1?`<small>نفس الرقم: ${e.L.filter(n=>n!==e.name).map(esc).join('، ')}</small>`:''}<small>${e.off?'لا يريد الإعلانات':e.sent?'<b style="color:#1D6B2C;font-size:12.5px">✓ فُتحت رسالته</b>':''}</small></div>${e.off?'':`<a class="btn${e.sent?' s':''}" target="_blank" rel="noopener" href="${prHref(e)}" onclick="prTap(event,'${e.d}')">${e.sent?'إعادة':'إرسال'}</a>`}<button class="sm" onclick="prOff('${e.d}')">${e.off?'إعادة للقائمة':'استثناء'}</button></div>`).join('')+moreB(A.length,"$('#prl').innerHTML=prList()")}
+function vPromo(){const p=prG(),T=[...new Set(prAll().flatMap(e=>[...e.ty]))].filter(t=>TL[t]||t==='old');if(prF&&!T.includes(prF))prF='';
+ const ck=(k,l)=>`<label class="ck"><input type="checkbox"${p[k]?' checked':''} onchange="prSet('${k}',this.checked?1:0);prUp()">${l}</label>`;
+ return `<div class="pgh" style="display:flex"><div><h2>الترويج والإعلانات</h2></div></div>
+<div class="cd"><b>١. نص الإعلان</b><div class="ptg">${PRT.map((q,i)=>`<button class="sm" style="min-height:40px" onclick="prTpl(${i})">${q[0]}</button>`).join('')}</div><label>النص<textarea id="prt" rows="6" oninput="prSet('t',this.value);prPv()" onchange="prUp()">${esc(p.t)}</textarea></label><small class="mut">{الاسم} و{العيادة} و{رقم_العيادة} تُكتب تلقائياً لكل مريض.</small>${ck('ln','إضافة روابط صفحات العيادة')}${ck('st','إضافة «لإيقاف رسائل العروض أرسلوا كلمة: توقف»')}<b style="font-size:14px">كما ستصل للمريض</b><div class="prp" id="prp">${esc(prMsg((prAud().find(x=>!x.off)||{name:'أحمد علي'}).name))}</div></div>
+<div class="cd"><b>٢. الإرسال باسم كل مريض</b><label>إلى من؟<select onchange="prF=this.value;lim=100;prUp()"><option value="">كل المرضى</option>${T.map(t=>`<option value="${t}"${prF===t?' selected':''}>${t==='old'?'المستوردون':esc(secN(t))}</option>`).join('')}</select></label><div id="prn">${prHead()}</div></div>
+<div class="cd"><b>أو رسالة واحدة للكل دفعة واحدة (قائمة بث واتساب)</b><p class="mut">١) احفظ أرقام المرضى في الهاتف. ٢) في واتساب: القائمة ⋮ ثم «رسالة جماعية جديدة» واختر المرضى (حتى 256 في كل قائمة). ٣) شارك الإعلان معها. تصل كرسالة خاصة، لكن فقط لمن حفظ رقم العيادة في هاتفه.</p><div class="prh"><button class="btn s" onclick="prSaveV()">${ic('ppl')}حفظ الأرقام في الهاتف</button><label class="btn s" style="margin:0;color:var(--pri);cursor:pointer">إضافة صورة الإعلان<input type="file" accept="image/*" hidden onchange="prPic(this)"></label><button class="btn s" onclick="prShare()">مشاركة الإعلان</button><button class="btn s" onclick="prCopy()">نسخ النص</button></div><p class="mut" id="prim">${prImg?'✓ الصورة: '+esc(prImg.name):''}</p></div>
+<div class="cd"><b>٣. صفحات العيادة</b><p class="mut">الصق رابط الصفحة أو اكتب اسم المستخدم فقط.</p>${PRL.map(q=>`<label>${q[1]}<input dir="ltr" value="${esc(p[q[0]]||'')}" onchange="prLk('${q[0]}',this)"></label>`).join('')}${ck('au','إضافة الروابط تلقائياً في رسائل تذكير الموعد واستلام المبلغ أيضاً')}</div>
+<details class="cd"><summary>كيف تظهر صفحاتنا للمرضى في التطبيقات؟</summary><p class="mut">لا يستطيع أي برنامج أن يفرض ظهور صفحة عند أحد، فالقرار لخوارزمية كل تطبيق. هذه الخطوات تزيد الاحتمال:</p><ol class="mut" style="padding-inline-start:20px"><li>اربط رقم العيادة بحساباتها الثلاثة، ويُفضَّل أن تكون على هاتف خاص بالعيادة.</li><li>احفظ أرقام المرضى في ذلك الهاتف من الزر أعلاه (الاسم والرقم فقط، بلا أي معلومات مرضية).</li><li>فعّل «مزامنة جهات الاتصال» في إعدادات كل تطبيق، و«اقتراح حسابك للآخرين» في تيك توك.</li><li>أرسل الروابط للمرضى، واطلب منهم حفظ رقم العيادة ومتابعة الصفحة.</li></ol><p class="mut">المزامنة ترفع أرقام المرضى إلى فيسبوك وانستغرام وتيك توك، فاستأذن المرضى قبلها، واستثنِ من لا يوافق.</p></details>
+<div class="lst"><div class="tls"><div class="srh">${ic('srch')}<input type="search" aria-label="بحث عن مريض" placeholder="ابحث بالاسم أو الهاتف…" value="${esc(prQ)}" oninput="prQ=this.value;lim=100;$('#prl').innerHTML=prList()"></div></div><div id="prl">${prList()}</div></div>`}
 /* أقسام العلاج */
 function vList(t){
  FS[t]=FS[t]||curF();const s=FS[t],n=new Set(db.recs.filter(x=>x.type===t&&fIn(vMs(x),s)).map(ptKeys(db.recs))).size;
@@ -2422,7 +2504,7 @@ async function boot(){
 }
 
 /* التحديث التلقائي */
-const APPV='1.12.0',CHG=['الوصفة: قسم المقويات والفيتامينات، وفيه جرعات فيتامين D3 حسب الفئة (وقاية، كبار السن، نقص مثبت بالتحليل) مع خيار إضافة الكالسيوم وK2','نقل البيانات إلى حساب آخر: ملف واحد بكل المرضى والصور، ترسله لنفسك وتضيفه في الحساب الجديد (قسم الأرشفة)','المزامنة مع كوكل تستمر تلقائياً أثناء الاستخدام بدون الحاجة إلى ضغط زر المزامنة كل ساعة','عند تبديل الهاتف: سجّل الدخول بنفس حساب كوكل وتعود أحدث بياناتك وصورك','حماية إضافية تمنع حذف البيانات من كوكل إذا فقد أحد الأجهزة بياناته','مخطط أسنان جديد بأشكال الأسنان الحقيقية: الدائمية بالأرقام 1–8 واللبنية بالحروف A–E، مع عرض «مختلط» للأطفال يُختار تلقائياً حسب العمر','الملخص الشهري: جدول الدخل شهراً بشهر مع المصاريف والرواتب والصافي','إضافة مصروف بتاريخ تختاره ليُحسب على شهره حتى لو أدخلته لاحقاً، مع تعديل أي مصروف سابق','الوصفة: الأدوية مطوية تحت كل قسم، وفتح قسم يغلق الآخر','وصفات الأطفال (4–14 سنة): جرعة الشراب أو الحبوب محسوبة بالوزن','إرشادات الفلورايد الوقائي حسب عمر الطفل وخطورة التسوس','العلاجات الموضعية للتقرحات الفموية: تذكير بعمل الدواء للطبيب فقط، وطريقة الاستخدام للمريض في الوصفة','إصلاح تسجيل الدخول لمن لم يعلّم مربع Google Drive في صفحة كوكل: رسالة واضحة وزر يعيد طلب الإذن','تصميم جديد بواجهتين: على التابلت قائمة جانبية ثابتة بكل الأقسام مع بطاقات وجدول، وعلى الهاتف شريط سفلي وبطاقات أقسام وقائمة مرضى مرتبة','بطاقات سريعة: عدد المرضى ودخل اليوم ومواعيد اليوم (الدخل يبقى مخفياً إذا كان القسم مقفلاً)','زر ⋮ بجانب كل مريض يجمع: الملف والوصفة وواتساب والحذف','اختيار الشهر أو السنة من زر الفلتر بجانب البحث','الجداول المالية تظهر على الهاتف كبطاقات بدون سحب يميناً ويساراً','خانات شهرية وسنوية للمرضى في ملف المرضى وكل الأقسام: كل شهر في خانته، والأشهر تتجمع داخل سنتها تلقائياً، والمريض يظهر في كل شهر راجع فيه بملف واحد','البحث يجد المريض في كل الأشهر والسنوات ويعرض خانته','الدخل والديون والملخص موزّعة على الأشهر والسنوات مع ملخص سنوي','استيراد المرضى من ملف Excel من برنامج آخر، أو من نموذج جاهز للعيادات التي تعمل بالأوراق (قسم الأرشفة)، مع مراجعة قبل الحفظ وإمكانية التراجع','الديون السابقة المستوردة منفصلة، ولا تدخل في الدخل إلا عند تسديدها','إصلاح عمود المتبقي الذي كان يظهر مقصوصاً','المتبقي يُفصل إلى «دين» عن العمل المنجز فعلاً و«باقي العلاج» الذي لم يُنجز بعد، وزر «إيقاف العلاج» عندما لا يُكمل المريض فيُلغى باقي المبلغ','زر المزامنة أصبح صغيراً ومرتباً، ويختفي عند فتح القوائم حتى لا يغطي الخيارات','عبارة جديدة أسفل اسم العيادة: توكل على الله واستعن بالله ولا تعجز!','تعديل اسم المريض أو رقمه أو عمره أو تاريخه المرضي من ملفه مرة واحدة لكل علاجاته، ودمج تلقائي عند تطابق الاسم والرقم','تنبيه للمرضى بنفس رقم الهاتف وبأسماء مختلفة (خطأ في كتابة الاسم) مع زر دمج','ملف المريض الموحّد: قسم «المرضى» يجمع كل علاجات المريض من جميع الأقسام في ملف واحد، ويميّز بين المرضى المتشابهين بالاسم برقم الهاتف مع مجموع التكلفة والمدفوع والمتبقي','عند إضافة مريض يظهر اقتراح بالمرضى المسجّلين، وبضغطة تُنقل معلوماته بدون إعادة كتابة، ويمكن إضافة علاج جديد له من ملفه مباشرة','توحيد المعلومات: تعديل الهاتف أو العمر أو التاريخ المرضي في أي علاج يُحدَّث في كل علاجات المريض','التسديد الموحّد: مبلغ واحد يتوزّع تلقائياً على علاجات المريض المتبقية ويُسجَّل في الدخل اليومي','قفل الأقسام أصبح اختيارياً: تشغيله أو إيقافه، واختيار الأقسام المقفلة، ومدة القفل التلقائي','رمز القفل مرتبط بحساب كوكل: يُنقل مع بياناتك إلى أجهزتك الأخرى، ويمكن تعيين رمز جديد في أي وقت بتأكيد حسابك بدون الرمز القديم','لم يعد المتصفح يعرض «استخدام كلمة المرور المحفوظة» عند إدخال الرمز','مزامنة الأجهزة: ما تُدخله على الهاتف يظهر على التابلت أو جهاز الاستقبال تلقائياً عند توفر الإنترنت','تخصيص البرنامج من «تطوير النظام»: إضافة أقسام جديدة وتغيير أسماء الأقسام وحقول إضافية وقوائم اختيار ونصوص رسائل واتساب'];let upT=Date.now();
+const APPV='1.13.0',CHG=['قسم الترويج والإعلانات: أرقام المرضى وأسماؤهم في قائمة واحدة، وإرسال العروض لهم عبر واتساب، مع روابط صفحات العيادة','حذف ملف المريض كاملاً من قائمة المريض، مع إمكانية التراجع','الوصفة: قسم المقويات والفيتامينات، وفيه جرعات فيتامين D3 حسب الفئة (وقاية، كبار السن، نقص مثبت بالتحليل) مع خيار إضافة الكالسيوم وK2','نقل البيانات إلى حساب آخر: ملف واحد بكل المرضى والصور، ترسله لنفسك وتضيفه في الحساب الجديد (قسم الأرشفة)','المزامنة مع كوكل تستمر تلقائياً أثناء الاستخدام بدون الحاجة إلى ضغط زر المزامنة كل ساعة','عند تبديل الهاتف: سجّل الدخول بنفس حساب كوكل وتعود أحدث بياناتك وصورك','حماية إضافية تمنع حذف البيانات من كوكل إذا فقد أحد الأجهزة بياناته','مخطط أسنان جديد بأشكال الأسنان الحقيقية: الدائمية بالأرقام 1–8 واللبنية بالحروف A–E، مع عرض «مختلط» للأطفال يُختار تلقائياً حسب العمر','الملخص الشهري: جدول الدخل شهراً بشهر مع المصاريف والرواتب والصافي','إضافة مصروف بتاريخ تختاره ليُحسب على شهره حتى لو أدخلته لاحقاً، مع تعديل أي مصروف سابق','الوصفة: الأدوية مطوية تحت كل قسم، وفتح قسم يغلق الآخر','وصفات الأطفال (4–14 سنة): جرعة الشراب أو الحبوب محسوبة بالوزن','إرشادات الفلورايد الوقائي حسب عمر الطفل وخطورة التسوس','العلاجات الموضعية للتقرحات الفموية: تذكير بعمل الدواء للطبيب فقط، وطريقة الاستخدام للمريض في الوصفة','إصلاح تسجيل الدخول لمن لم يعلّم مربع Google Drive في صفحة كوكل: رسالة واضحة وزر يعيد طلب الإذن','تصميم جديد بواجهتين: على التابلت قائمة جانبية ثابتة بكل الأقسام مع بطاقات وجدول، وعلى الهاتف شريط سفلي وبطاقات أقسام وقائمة مرضى مرتبة','بطاقات سريعة: عدد المرضى ودخل اليوم ومواعيد اليوم (الدخل يبقى مخفياً إذا كان القسم مقفلاً)','زر ⋮ بجانب كل مريض يجمع: الملف والوصفة وواتساب والحذف','اختيار الشهر أو السنة من زر الفلتر بجانب البحث','الجداول المالية تظهر على الهاتف كبطاقات بدون سحب يميناً ويساراً','خانات شهرية وسنوية للمرضى في ملف المرضى وكل الأقسام: كل شهر في خانته، والأشهر تتجمع داخل سنتها تلقائياً، والمريض يظهر في كل شهر راجع فيه بملف واحد','البحث يجد المريض في كل الأشهر والسنوات ويعرض خانته','الدخل والديون والملخص موزّعة على الأشهر والسنوات مع ملخص سنوي','استيراد المرضى من ملف Excel من برنامج آخر، أو من نموذج جاهز للعيادات التي تعمل بالأوراق (قسم الأرشفة)، مع مراجعة قبل الحفظ وإمكانية التراجع','الديون السابقة المستوردة منفصلة، ولا تدخل في الدخل إلا عند تسديدها','إصلاح عمود المتبقي الذي كان يظهر مقصوصاً','المتبقي يُفصل إلى «دين» عن العمل المنجز فعلاً و«باقي العلاج» الذي لم يُنجز بعد، وزر «إيقاف العلاج» عندما لا يُكمل المريض فيُلغى باقي المبلغ','زر المزامنة أصبح صغيراً ومرتباً، ويختفي عند فتح القوائم حتى لا يغطي الخيارات','عبارة جديدة أسفل اسم العيادة: توكل على الله واستعن بالله ولا تعجز!','تعديل اسم المريض أو رقمه أو عمره أو تاريخه المرضي من ملفه مرة واحدة لكل علاجاته، ودمج تلقائي عند تطابق الاسم والرقم','تنبيه للمرضى بنفس رقم الهاتف وبأسماء مختلفة (خطأ في كتابة الاسم) مع زر دمج','ملف المريض الموحّد: قسم «المرضى» يجمع كل علاجات المريض من جميع الأقسام في ملف واحد، ويميّز بين المرضى المتشابهين بالاسم برقم الهاتف مع مجموع التكلفة والمدفوع والمتبقي','عند إضافة مريض يظهر اقتراح بالمرضى المسجّلين، وبضغطة تُنقل معلوماته بدون إعادة كتابة، ويمكن إضافة علاج جديد له من ملفه مباشرة','توحيد المعلومات: تعديل الهاتف أو العمر أو التاريخ المرضي في أي علاج يُحدَّث في كل علاجات المريض','التسديد الموحّد: مبلغ واحد يتوزّع تلقائياً على علاجات المريض المتبقية ويُسجَّل في الدخل اليومي','قفل الأقسام أصبح اختيارياً: تشغيله أو إيقافه، واختيار الأقسام المقفلة، ومدة القفل التلقائي','رمز القفل مرتبط بحساب كوكل: يُنقل مع بياناتك إلى أجهزتك الأخرى، ويمكن تعيين رمز جديد في أي وقت بتأكيد حسابك بدون الرمز القديم','لم يعد المتصفح يعرض «استخدام كلمة المرور المحفوظة» عند إدخال الرمز','مزامنة الأجهزة: ما تُدخله على الهاتف يظهر على التابلت أو جهاز الاستقبال تلقائياً عند توفر الإنترنت','تخصيص البرنامج من «تطوير النظام»: إضافة أقسام جديدة وتغيير أسماء الأقسام وحقول إضافية وقوائم اختيار ونصوص رسائل واتساب'];let upT=Date.now();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{})}
 async function upChk(man){
  const um=t=>{const e=document.getElementById('upm');if(e&&man)e.textContent=t};
