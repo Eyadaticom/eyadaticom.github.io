@@ -1,0 +1,4 @@
+---
+permalink: /.well-known/assetlinks.json
+---
+[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.eyadaticom.app","sha256_cert_fingerprints":["94:F4:A9:33:61:DD:62:E0:F2:A8:F7:E8:42:03:6F:BB:2B:46:83:9F:4F:D4:6C:2F:25:90:E3:9B:9E:DF:D1:C5"]}}]

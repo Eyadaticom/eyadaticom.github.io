@@ -1,5 +1,5 @@
 /* عيادتي — يجعل البرنامج يعمل بدون إنترنت. غيّر رقم الإصدار عند كل تحديث كبير */
-const C = 'eyadati-1.13.0';
+const C = 'eyadati-1.13.0-b';
 const CORE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 const CDN = ['cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
@@ -14,7 +14,10 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
   // الصفحة نفسها: من الإنترنت أولاً (لتصل التحديثات)، ومن الذاكرة عند انقطاع الإنترنت
-  if (u.origin === location.origin && (r.mode === 'navigate' || /\/(index\.html)?$/.test(u.pathname))) {
+  const page = /\/(index\.html)?$/.test(u.pathname);
+  // صفحة التنزيل وملفات التثبيت ليست صفحة البرنامج، فلا تُحفظ مكانها
+  if (u.origin === location.origin && !page && (r.mode === 'navigate' || /\.(apk|exe)$/.test(u.pathname))) return;
+  if (u.origin === location.origin && page) {
     e.respondWith(fetch(r).then(res => {
       if (res.ok && !u.search) { const cp = res.clone(); caches.open(C).then(c => c.put('index.html', cp)); }
       return res;

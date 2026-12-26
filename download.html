@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تنزيل عيادتي</title>
+<meta name="description" content="نزّل عيادتي على أندرويد وآيفون وويندوز">
+<meta name="theme-color" content="#0E6B73">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="عيادتي">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<script>if(navigator.standalone)location.replace('./')</script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F2F7F7;color:#12282B;font:400 17px/1.7 'IBM Plex Sans Arabic',system-ui,'Segoe UI',Tahoma,sans-serif}
+header{background:#0E6B73;color:#fff;padding:calc(28px + env(safe-area-inset-top,0px)) 20px 28px}
+.in,main{max-width:640px;margin:0 auto}
+.in{display:flex;gap:16px;align-items:center}
+header img{width:72px;height:72px;border-radius:16px;border:2px solid rgba(255,255,255,.35)}
+h1{margin:0;font-size:28px;line-height:1.3}
+header p{margin:4px 0 0;color:#DCEDEE}
+main{padding:20px 16px calc(40px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px}
+section{background:#fff;border:1px solid #D6E3E4;border-radius:14px;padding:18px}
+section.me{border:2px solid #0E6B73;order:-1}
+.tag{display:none;font-weight:600;color:#0E6B73;font-size:15px;margin-bottom:2px}
+.me .tag{display:block}
+h2{margin:0;font-size:21px}
+section>p{margin:2px 0 14px;color:#4C6266}
+.btn{display:block;text-align:center;background:#0E6B73;color:#fff;text-decoration:none;font-weight:700;border-radius:10px;padding:13px 16px}
+.btn:focus-visible,summary:focus-visible{outline:3px solid #C8431F;outline-offset:2px}
+ol{margin:0;padding-inline-start:24px}
+li{margin:6px 0}
+details{margin-top:12px}
+summary{cursor:pointer;color:#0E6B73;font-weight:600;padding:8px 0}
+.foot{color:#4C6266;font-size:15px;margin:6px 4px}
+.foot a{color:#0E6B73}
+bdi{font-weight:600}
+</style>
+</head>
+<body>
+<header><div class="in"><img src="icon-192.png" alt="" width="72" height="72"><div><h1>تنزيل عيادتي</h1><p>إدارة عيادة الأسنان على هاتفك وحاسبتك</p></div></div></header>
+<main>
+<section id="android"><div class="tag">مناسب لجهازك</div><h2>أندرويد</h2><p>للهاتف والتابلت، أندرويد 7 فما فوق</p>
+<a class="btn" href="Eyadati.apk" download>تنزيل نسخة أندرويد</a>
+<details><summary>طريقة التثبيت</summary><ol>
+<li>افتح الملف <bdi>Eyadati.apk</bdi> بعد اكتمال التنزيل.</li>
+<li>إذا طلب الهاتف الإذن، اسمح للمتصفح بتثبيت التطبيقات ثم ارجع واضغط «تثبيت».</li>
+<li>يجب أن يكون متصفح <bdi>Google Chrome</bdi> موجوداً على الجهاز، ولا تمسح بياناته لأن معلومات التطبيق محفوظة فيه.</li>
+</ol></details></section>
+<section id="iphone"><div class="tag">مناسب لجهازك</div><h2>آيفون وآيباد</h2><p>يُضاف مباشرة من سفاري بدون ملف تنزيل</p>
+<ol>
+<li>افتح هذه الصفحة في متصفح <bdi>Safari</bdi>.</li>
+<li>اضغط زر المشاركة (مربع يخرج منه سهم للأعلى). إذا لم يظهر، اضغط زر النقاط الثلاث أولاً.</li>
+<li>اختر «إضافة إلى الشاشة الرئيسية» <bdi>Add to Home Screen</bdi>.</li>
+<li>اضغط «إضافة»، ثم افتح عيادتي من الأيقونة الجديدة.</li>
+</ol></section>
+<section id="windows"><div class="tag">مناسب لجهازك</div><h2>ويندوز</h2><p>للحاسبة، ويندوز 10 و11</p>
+<a class="btn" href="Eyadati-Setup.exe" download>تنزيل نسخة ويندوز</a>
+<details><summary>طريقة التثبيت</summary><ol>
+<li>افتح الملف <bdi>Eyadati-Setup.exe</bdi> بعد اكتمال التنزيل.</li>
+<li>قد يعرض ويندوز تنبيهاً لأن الناشر غير مسجّل لدى مايكروسوفت. إذا نزّلت الملف من هذه الصفحة، اضغط <bdi>More info</bdi> ثم <bdi>Run anyway</bdi>.</li>
+<li>تظهر أيقونة عيادتي على سطح المكتب.</li>
+</ol></details></section>
+<p class="foot">سجّل الدخول بحساب كوكل نفسه على كل أجهزتك لتتزامن بياناتك. التحديثات تصل تلقائياً عند توفر الإنترنت. <a href="privacy.html">سياسة الخصوصية</a></p>
+</main>
+<script>
+(function(){var u=navigator.userAgent,k=/Android/.test(u)?'android':/iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&'ontouchend' in document)?'iphone':/Windows/.test(u)?'windows':'';
+var h=location.hash.slice(1);if(/^(android|iphone|windows)$/.test(h))k=h;
+if(k)document.getElementById(k).classList.add('me')})();
+</script>
+</body>
+</html>
