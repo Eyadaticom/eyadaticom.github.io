@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="عيادتي">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="1.13.0">
+<meta name="app-version" content="1.14.0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>عيادتي</title>
 <meta name="theme-color" content="#0E6B73">
@@ -44,6 +44,8 @@ h2{margin:6px 0;font-size:20px}h3{margin:0 0 8px;font-size:18px}
 .btn.up{display:inline-block;cursor:pointer;margin:8px 0}
 .sm{background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:3px 10px;font:600 13px inherit;font-family:inherit}
 .sm.g{color:var(--acc)}
+.rco{margin:10px 0}.rct{font-size:14px;color:var(--mut,#5b7078)}.rcs{text-align:left;margin:6px 0}.rcp{border:1px solid var(--line);border-radius:10px;margin:6px 0;overflow:hidden}.rcp.on{border-color:var(--pri)}.rcb{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.rcb i{flex:none;width:22px;height:22px;border:1.5px solid var(--pri);border-radius:6px;font-style:normal;line-height:19px;text-align:center}.rcp.on .rcb{font-weight:700}.rcp.on .rcb i{background:var(--pri);color:#fff}.rcb small{margin-left:auto;font-weight:400;opacity:.7}.rcc{padding:4px 12px 10px}.rci{display:flex;align-items:center;gap:6px;margin:6px 0}.rci>span{min-width:52px;font-weight:600}.rci input{width:72px!important;margin:0!important;padding:8px!important;text-align:center;direction:ltr}.rca{display:flex;gap:8px;align-items:center;margin-top:6px}.rca select{width:auto!important;margin:0!important;padding:6px 10px!important}.rcm{display:flex;gap:8px;padding:2px 12px 6px}.rcm button{flex:1;min-height:40px;border:1px solid var(--pri);border-radius:8px;background:none;color:inherit;font:inherit;cursor:pointer}.rcm button.on{background:var(--pri);color:#fff}.rcl{border-left:3px solid var(--pri);padding:3px 10px;margin:8px 0}.rcl div{margin-top:3px}.rcl span{display:inline-block;margin:0 10px 0 4px}.rcok{width:100%}
+.ipa{display:block;width:100%;margin:8px 0}.ipm{padding:4px 0 8px}
 .ptc{display:inline-block;background:var(--bg,#f2f6f7);border:1px solid var(--line);border-radius:20px;padding:1px 9px;font-size:12px;margin:1px;white-space:nowrap}.ptg{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.ptg .btn{padding:8px 12px;font-size:14px}.ptsg{display:block;width:100%;text-align:right;margin:4px 0;padding:8px 10px}#psg{margin:-4px 0 8px}.gg.ptgg{grid-template-columns:repeat(3,1fr);gap:6px}.ptgg .sc{padding:8px}.ptgg .sc b{font-size:17px}
 input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px;margin-top:4px}
 label{display:block;margin:10px 0;font-size:14px;color:var(--mut)}
@@ -354,7 +356,7 @@ const remCell=(u,t)=>`<td><b class="${u>0?'dg':''}">${money(u)}</b>${t>0?`<br><s
 function debt0(x){let d;if(x.type==='rct'){d=0;x.ss.forEach(s=>{if(s.rem!=='')d=+s.rem||0})}else d=+x.rem||0;return Math.max(0,d-stSum(x)-(+x.disc||0))}
 const hist=x=>HX.filter(([k])=>x.h[k]).map(a=>a[1]).concat(x.hx?[x.hx]:[]).join('، ')||'—';
 function det0(x){const T=(x.teeth||[]).join(' '),m=n=>n===''||n==null?'—':money(n);
- return esc({ext:`${x.kind} ${T}`,comp:`${T}`,rct:`${T} ${x.diag||''} (جلسات: ${(x.ss||[]).filter(s=>s.note||s.img.length).length}/${(x.ss||[]).length})`,imp:`${T} ${x.company||''} | تكلفة الطبيب ${m(x.costDr)} | على المريض ${m(x.costPt)}`,ortho:`تكلفة الطبيب ${m(x.costDr)} | على المريض ${m(x.costPt)}`,crown:`${T} ${x.ptype||''} | مختبر: ${x.lab||'—'} | تكلفة الطبيب ${m(x.costDr)}${x.labCost?` | المختبر: مدفوع ${money(lpOf(x))} ومتبقي ${money(lrOf(x))}`:''}`,clean:`${x.ctype==='تبييض'?(x.wm||'تبييض'):(x.ctype||'تنظيف')} | جلسات: ${(x.cs||[]).length}`,cosm:`${x.cz||''} | ${(x.ca||[]).join('، ')||'—'} | جلسات: ${(x.cx||[]).length}${x.cn2?'/'+x.cn2:''}`,old:[x.ot,x.oc?'التكلفة السابقة '+money(x.oc):'',x.op?'المدفوع سابقاً '+money(x.op):'',x.note].filter(Boolean).join(' | ')||'—'}[x.type])}
+ return esc({ext:`${x.kind} ${T}`,comp:`${T}`,rct:`${T} ${x.diag||''} (جلسات: ${(x.ss||[]).filter(s=>s.note||rcHas(s)||s.img.length).length}/${(x.ss||[]).length})`,imp:`${T} | ${ipL(x).map(q=>q.s+(q.n?': '+q.n:'')).join('، ')}${ipL(x).length?' | ':''}تكلفة الطبيب ${m(x.costDr||ltOf(x)||'')} | على المريض ${m(x.costPt)}`,ortho:`تكلفة الطبيب ${m(x.costDr)} | على المريض ${m(x.costPt)}`,crown:`${T} ${x.ptype||''} | مختبر: ${x.lab||'—'} | تكلفة الطبيب ${m(x.costDr)}${x.labCost?` | المختبر: مدفوع ${money(lpOf(x))} ومتبقي ${money(lrOf(x))}`:''}`,clean:`${x.ctype==='تبييض'?(x.wm||'تبييض'):(x.ctype||'تنظيف')} | جلسات: ${(x.cs||[]).length}`,cosm:`${x.cz||''} | ${(x.ca||[]).join('، ')||'—'} | جلسات: ${(x.cx||[]).length}${x.cn2?'/'+x.cn2:''}`,old:[x.ot,x.oc?'التكلفة السابقة '+money(x.oc):'',x.op?'المدفوع سابقاً '+money(x.op):'',x.note].filter(Boolean).join(' | ')||'—'}[x.type])}
 /* القوائم */
 function tdr(x){let d=x.dr||'';if(x.type==='rct')(x.ss||[]).forEach(z=>{if(z.dr)d=z.dr});return d||'—'}
 function dl(id){ask('حذف المريض؟',()=>{db.recs=db.recs.filter(x=>x.id!==id);save();r()})}
@@ -382,13 +384,34 @@ const ptTypes=g=>[...new Set(g.recs.map(x=>x.type))];
 const secN=t=>(TL[t]||t).replace(/^مرضى\s*/,'');
 const ptSecs=()=>TB.concat((db.cs||[]).map(s=>s.id)).filter(k=>TL[k]);
 function ptNew(){sheet(`<h3>مريض جديد</h3><p class="mut">اختر القسم الذي سيُعالَج فيه المريض أولاً. بعدها يمكنك إضافة علاجات أخرى له من ملفه بدون إعادة كتابة معلوماته.</p><div class="ptg">${ptSecs().map(t=>`<button class="btn s" onclick="nw('${t}')">${esc(secN(t))}</button>`).join('')}</div><button class="btn s" onclick="closeSheet()">إلغاء</button>`)}
+/* رسالة واتساب: تفاصيل التسديد لكل حالات المريض */
+function payL(x){const L=x.type==='rct'?(x.ss||[]).map(z=>({a:+z.paid||0,d:z.date})):[{a:+x.paid||0,d:x.date}];
+ return L.concat((x.st||[]).map(q=>({a:+q.a||0,d:q.d}))).filter(q=>q.a>0).sort((p,q)=>(p.d||'').localeCompare(q.d||''))}
+function payMsg(g){
+ const mk=full=>{const ds=g.recs.reduce((t,x)=>t+(+x.disc||0),0),o=['مرحباً '+g.name+'، هذه تفاصيل التسديد الخاصة بكم لدى '+cfg().cn+':'];
+  let i=0;g.recs.forEach(x=>{const c=cOf(x),p=paid(x),m=debt(x),L=payL(x);if(!c&&!p&&!m)return;
+   const T=(x.teeth||[]).join('، ');
+   o.push('','*'+(++i)+'. '+svcOf(x)+(T?' ('+T+')':'')+'*');
+   if(c)o.push('التكلفة: '+money(c)+' دينار');
+   if(+x.disc>0)o.push('التخفيض: '+money(x.disc)+' دينار');
+   if(full&&L.length)L.forEach(q=>o.push('- دفعة '+money(q.a)+' دينار'+(q.d?' بتاريخ '+q.d:'')));
+   if(!full||L.length!==1)o.push('المدفوع: '+money(p)+' دينار');
+   if(m>0)o.push('المتبقي: '+money(m)+' دينار')});
+  o.push('','*المجموع*');if(g.cost)o.push('التكلفة الكلية: '+money(g.cost)+' دينار');
+  if(ds>0)o.push('مجموع التخفيض: '+money(ds)+' دينار');
+  o.push('المدفوع الكلي: '+money(g.paid)+' دينار');
+  if(g.debt>0)o.push('المتبقي الكلي: '+money(g.debt)+' دينار');
+  else if(g.paid+ds>=g.cost)o.push('لا يوجد مبلغ متبقٍّ.');
+  o.push('','شكراً لكم، ونتمنى لكم دوام الصحة.');return o.join('\n')};
+ const t=mk(true);return encodeURIComponent(t).length>12000?mk(false):t;
+}
 function ptOpen(k,wa){
  const g=ptOf(k);if(!g){closeSheet();return r()}ptK=k;
  const H=HX.filter(([q])=>g.h[q]).map(a=>a[1]).concat(g.hx?[g.hx]:[]).join('، ')||'—';
  const lastId=g.recs[g.recs.length-1].id,sv=[...new Set(g.recs.filter(x=>dueOf(x)>0).map(svc))].join('، ');
  sheet(`<h3>👤 ${esc(g.name)}</h3>${g.dup?`<p class="dg">⚠ يوجد مريض آخر بنفس الاسم، والتمييز بينهما برقم الهاتف${g.phone?'':'. هذا الملف بلا رقم هاتف، أضف الرقم داخل العلاج ليُربط بملف صاحبه'}.</p>`:''}
 <div class="cd"><p>الهاتف: <b>${esc(g.phone||'—')}</b> &nbsp; العمر: <b>${esc(g.age||'—')}</b></p><p>التاريخ المرضي: <b>${esc(H)}</b></p><p>الخانات: ${gMs(g).reverse().map(m=>`<span class="ptc">📁 ${mLb(m)}</span>`).join('')}${gImp(g)?'<span class="ptc">📥 مستورد</span>':''}</p><div class="row2">${g.phone?`<a class="sm" target="_blank" rel="noopener" href="${waLink(g.phone,genMsg(g.name))}">واتساب</a>`:''}${g.phone&&g.due>0?`<a class="sm" target="_blank" rel="noopener" href="${waLink(g.phone,remMsg(g.name,g.due,sv))}">تذكير بمجموع الدين</a>`:''}<button class="sm" onclick="ptEdit(${esc(JSON.stringify(k))})">✏️ تعديل معلومات المريض</button><button class="sm" onclick="closeSheet();rxFor('${lastId}')">وصفة</button></div><p class="mut">تعديل الاسم أو الهاتف أو العمر أو التاريخ المرضي من زر «تعديل معلومات المريض» أو داخل أي علاج يُحدَّث تلقائياً في كل علاجاته، وإذا طابق الاسم والرقم مريضاً آخر يُدمج الملفان.</p></div>${g.phone?ptDupBox(phN(g.phone)):''}
-<div class="gg ptgg"><div class="sc"><span>التكلفة الكلية</span><b>${mr(g.cost)}</b><small>د.ع</small></div><div class="sc"><span>المدفوع الكلي</span><b>${mr(g.paid)}</b><small>د.ع</small></div><div class="sc"><span>الدين (عن العمل المنجز)</span><b class="${g.due>0?'dg':''}">${mr(g.due)}</b><small>د.ع</small></div>${g.debt-g.due>0?`<div class="sc"><span>باقي العلاج (لم يُنجز بعد)</span><b>${mr(g.debt-g.due)}</b><small>د.ع</small></div>`:''}</div>
+<div class="gg ptgg"><div class="sc"><span>التكلفة الكلية</span><b>${mr(g.cost)}</b><small>د.ع</small></div><div class="sc"><span>المدفوع الكلي</span><b>${mr(g.paid)}</b><small>د.ع</small>${g.paid>0?(g.phone?`<a class="sm" id="ptpw" style="margin-top:6px;text-align:center;white-space:normal;font-size:13px;line-height:1.5;padding:5px 6px" target="_blank" rel="noopener" href="${esc(waLink(g.phone,payMsg(g)))}">إرسال التفاصيل واتساب</a>`:'<small class="mut">أضف رقم الهاتف لإرسال تفاصيل التسديد</small>'):''}</div><div class="sc"><span>الدين (عن العمل المنجز)</span><b class="${g.due>0?'dg':''}">${mr(g.due)}</b><small>د.ع</small></div>${g.debt-g.due>0?`<div class="sc"><span>باقي العلاج (لم يُنجز بعد)</span><b>${mr(g.debt-g.due)}</b><small>د.ع</small></div>`:''}</div>
 ${wa?`<div class="cd"><b>✓ تم تسجيل التسديد</b><br><a class="btn s" target="_blank" rel="noopener" href="${wa}">إرسال التسديد للمريض عبر واتساب</a></div>`:''}<h4>العلاجات (${g.recs.length})</h4><div class="tw"><table><thead><tr><th>القسم</th><th>التاريخ</th><th>التفاصيل</th><th>الطبيب</th><th>التكلفة</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>${g.recs.map(x=>`<tr onclick="ev('${x.id}')"><td><b>${esc(secN(x.type))}</b></td><td>${esc(workDate(x)||x.date)}</td><td>${det(x)}</td><td>${esc(tdr(x))}</td><td>${costOf(x)}</td><td>${money(paid(x))}</td>${remCell(dueOf(x),rest(x))}</tr>`).join('')}</tbody></table></div>
 <p class="mut">اضغط على أي علاج لفتحه وتعديله.</p>
 ${g.debt>0?`<div class="cd"><b>تسديد موحّد</b><p class="mut">اكتب المبلغ الذي دفعه المريض، ويوزّعه البرنامج تلقائياً على علاجاته التي عليها متبقٍّ (الأقدم أولاً)، ويُسجَّل في الدخل اليومي حسب طبيب كل علاج.</p><div class="two"><label>المبلغ<input id="ppa" type="text" inputmode="text" autocomplete="off" placeholder="مثال: 25000 أو 25 ألف" oninput="mh(this);ptPrev()"><small class="mut"></small></label><label>التاريخ<input id="ppd" type="date" value="${today()}"></label></div><p class="mut" id="ppv"></p><button class="btn" onclick="ptPay()">تسجيل التسديد</button></div>`:''}
@@ -459,8 +482,8 @@ function nw(t){
  if(t==='rct')E.ss=[0,1,2,3].map(()=>({date:today(),note:'',img:[],dr:db.docs[0],paid:'',rem:'',sc:''}));
  stOpen=false;addFor=null;ed();
 }
-function ev(id){E=JSON.parse(JSON.stringify(db.recs.find(x=>x.id===id)));if(!E.st||!E.st.length)E.st=[{a:'',d:''}];if(E.disc==null)E.disc='';if(!E.lp)E.lp=[];if(E.labCost==null)E.labCost='';if(E.labPhone==null)E.labPhone='';if(!E.pic)E.pic={b:[],a:[]};if(E.type==='cosm'){E.cx=E.cx||[];E.ca=E.ca||[];E.cz=E.cz||'بوتكس'}stOpen=false;addFor=null;ed()}
-function saveE(){
+function ev(id){E=JSON.parse(JSON.stringify(db.recs.find(x=>x.id===id)));if(!E.st||!E.st.length)E.st=[{a:'',d:''}];if(E.disc==null)E.disc='';if(!E.lp)E.lp=[];if(E.labCost==null)E.labCost='';if(E.labPhone==null)E.labPhone='';if(!E.pic)E.pic={b:[],a:[]};if(E.type==='cosm'){E.cx=E.cx||[];E.ca=E.ca||[];E.cz=E.cz||'بوتكس'}if(E.type==='rct')rcFix();stOpen=false;addFor=null;ed()}
+function saveE(){if(E.type==='rct')rcFix();
  if(!E.name.trim())return toast('اكتب اسم المريض');E.name=E.name.replace(/\s+/g,' ').trim();
  const nS=ptSync(E.id?db.recs.find(x=>x.id===E.id):null);
  if(E.type!=='rct'){const old=E.id?db.recs.find(x=>x.id===E.id):null,base=old?(old.pays||[{d:old.date,a:+old.paid||0}]):[],df=(+E.paid||0)-base.reduce((t,q)=>t+q.a,0);E.pays=base.slice();if(df)E.pays.push({d:old?today():E.date,a:df})}
@@ -504,16 +527,47 @@ function palIn(){
  return `<div class="tcm" dir="rtl" role="group" aria-label="نوع الأسنان">${[['p','دائمي'],['x','مختلط'],['m','لبني']].map(([v,l])=>`<button type="button" class="${m===v?'on':''}" aria-pressed="${m===v}" onclick="tSet('${v}')">${l}</button>`).join('')}</div><div class="tcp" dir="ltr"><div class="tcx"><div class="tch2"><span>UR أيمن</span><span>أيسر UL</span></div>${p?tRow('U',0,x):''}${k?tRow('U',1,x):''}${k?tRow('L',1,x):''}${p?tRow('L',0,x):''}<div class="tch2"><span>LR أيمن</span><span>أيسر LL</span></div></div></div><div class="tcs"><span class="mut">المحدد:</span>${E.teeth.map(id=>`<button type="button" onclick="tg('${esc(id)}')" aria-label="إلغاء تحديد ${esc(id)}"><span dir="ltr">${esc(id)}</span>${isMk(id)?' لبني':''} ✕</button>`).join('')||'<span class="mut">—</span>'}</div>`}
 function pal(){return `<div id="palw">${palIn()}</div>`}
 function palUp(){const e=document.getElementById('palw');if(e)e.innerHTML=palIn()}
-function tg(id){const i=E.teeth.indexOf(id);i<0?E.teeth.push(id):E.teeth.splice(i,1);palUp()}
+function tg(id){const i=E.teeth.indexOf(id);i<0?E.teeth.push(id):E.teeth.splice(i,1);palUp();if(E.type==='rct')rcUp()}
 function drSel(i){
  const o=i<0?E:E.ss[i];
  return `<label>الطبيب المعالج<select onchange="pick(this.value,${i})">${db.docs.map(d=>`<option${o.dr===d?' selected':''}>${esc(d)}</option>`).join('')}<option value="__add">+ إضافة اسم</option></select></label>`+(addFor===i?`<div class="row2"><input id="nd" placeholder="اسم الطبيب"><button class="sm" onclick="addDr(${i})">إضافة</button></div>`:'')}
 function pick(v,i){if(v==='__add'){addFor=i;ed()}else{(i<0?E:E.ss[i]).dr=v;stUp()}}
 function addDr(i){const n=$('#nd').value.trim();if(n){db.docs.push(n);(i<0?E:E.ss[i]).dr=n}addFor=null;save();ed()}
+/* إجراءات جلسة حشوة الجذر الجاهزة: E.rcn = قنوات كل سن وأطوالها، و op داخل كل جلسة = ما تم فيها */
+const RCP=[['car','Caries removal'],['acc','Access opening'],['prp','Canal preparation'],['obt','Obturation with gutta-percha'],['ptc','Pulpotec'],['cmp','Composite']],RCM=[['pct','Pulpectomy'],['cmp','Composite']];
+const RCA=RCP.concat([RCM[0]]),RCX=['MB','MB2','DB','P','D','ML','DL','MM','B','L'];
+const rcHas=z=>!!(z&&z.op&&RCA.some(([k])=>z.op[k]));
+function rcFix(){(E.ss||[]).forEach(z=>{if(rcHas(z))z.op.ok=1})}
+const rcPT=()=>E.teeth.filter(t=>!isMk(t));
+function rcDef(t){const n=+t.slice(-1),u=t[0]==='U';return n<=3||n===5||(n===4&&!u)?['Single']:n===4?['B','P']:u?['MB','DB','P']:['D','MB','ML']}
+function rcCn(t){E.rcn=E.rcn||{};return E.rcn[t]=E.rcn[t]||rcDef(t).map(n=>({n,l:''}))}
+const rcNm=n=>n==='Single'?'Single canal':n;
+function rcList(z){const pt=rcPT(),mk=E.teeth.some(isMk),L=(pt.length||!mk?RCP:[]).slice();if(mk)RCM.forEach(o=>{if(!L.some(q=>q[0]===o[0]))L.push(o)});RCA.forEach(o=>{if(z.op&&z.op[o[0]]&&!L.some(q=>q[0]===o[0]))L.push(o)});return L}
+function rcPr(z,t,n){const o=z.op;o.pr=o.pr||{};o.pr[t]=o.pr[t]||{};return o.pr[t][n]=o.pr[t][n]||{t:'',z:''}}
+function rcSum(z){const o=z.op,H=[],pt=rcPT();RCA.forEach(([k,l])=>{if(!o[k])return;
+ let d='';if(k==='acc')d=pt.map(t=>`<div><b>${t}</b> ${rcCn(t).map(c=>`<span>${rcNm(c.n)} = ${c.l?esc(c.l)+' mm':'—'}</span>`).join('')}</div>`).join('');
+ if(k==='prp'){l+=o.m==='M'?' (Manual)':' (Rotary)';d=pt.map(t=>`<div><b>${t}</b> ${rcCn(t).map(c=>{const q=(o.pr&&o.pr[t]&&o.pr[t][c.n])||{},v=[o.m!=='M'&&q.t?'taper '+esc(q.t):'',q.z?'size '+esc(q.z):''].filter(Boolean).join(' / ');return `<span>${rcNm(c.n)}: ${v||'—'}</span>`}).join('')}</div>`).join('')}
+ H.push(`<div class="rcl"><b>✓ ${l}</b>${d}</div>`)});return H.join('')}
+function rcBox(i){
+ const z=E.ss[i],o=z.op||{};
+ if(o.ok&&rcHas(z))return `<div class="row"><span class="rct">ما تم إجراؤه</span><button type="button" class="sm" onclick="rcEd(${i})">✏️ تعديل</button></div><div class="rcs" dir="ltr">${rcSum(z)}</div>`;
+ const pt=rcPT(),need='<p class="mut" dir="rtl">حدد السن من المخطط أعلاه لتظهر قنواته.</p>';
+ const row=([k,l])=>{const pv=E.ss.findIndex((q,j)=>j<i&&q.op&&q.op[k]);let d='';
+  if(o[k]&&k==='acc')d=pt.map(t=>`<div class="rcc"><b>${t}</b>${rcCn(t).map((c,j)=>`<div class="rci"><span>${rcNm(c.n)} =</span><input type="text" inputmode="decimal" aria-label="${t} ${c.n} length" value="${esc(c.l)}" oninput="rcCn('${t}')[${j}].l=this.value"><small>mm</small>${rcCn(t).length>1?`<button type="button" class="sm g" aria-label="حذف القناة ${c.n}" onclick="rcDel('${t}',${j})">✕</button>`:''}</div>`).join('')}<div class="rca">${t[0]==='U'&&+t.slice(-1)>5&&!rcCn(t).some(c=>c.n==='MB2')?`<button type="button" class="sm" onclick="rcAdd('${t}','MB2')">+ MB2</button>`:''}<select aria-label="إضافة قناة أخرى" onchange="rcAdd('${t}',this.value)"><option value="">+ قناة أخرى</option>${RCX.filter(n=>!rcCn(t).some(c=>c.n===n)).map(n=>`<option>${n}</option>`).join('')}</select></div></div>`).join('')||need;
+  if(o[k]&&k==='prp')d=`<div class="rcm">${[['R','Rotary'],['M','Manual']].map(([v,n])=>`<button type="button" class="${(o.m||'R')===v?'on':''}" aria-pressed="${(o.m||'R')===v}" onclick="E.ss[${i}].op.m='${v}';rcUp()">${n}</button>`).join('')}</div>`+(pt.map(t=>`<div class="rcc"><b>${t}</b>${rcCn(t).map(c=>{const q=rcPr(z,t,c.n),f=(p,n)=>`<small>${n}</small><input type="text" inputmode="decimal" aria-label="${t} ${c.n} ${n}" value="${esc(q[p])}" oninput="rcPr(E.ss[${i}],'${t}','${c.n}').${p}=this.value">`;return `<div class="rci"><span>${rcNm(c.n)}${c.l?` <small>(${esc(c.l)} mm)</small>`:''}</span>${o.m==='M'?'':f('t','Taper')}${f('z','Size')}</div>`}).join('')}${rcCn(t).length>1?`<button type="button" class="sm" dir="rtl" onclick="rcSame(${i},'${t}')">نفس قياس القناة الأولى للكل</button>`:''}</div>`).join('')||need);
+  return `<div class="rcp${o[k]?' on':''}"><button type="button" class="rcb" aria-pressed="${!!o[k]}" onclick="rcT(${i},'${k}')"><i>${o[k]?'✓':''}</i><span>${l}</span>${pv>=0?`<small dir="rtl">تم في الجلسة ${pv+1}</small>`:''}</button>${d}</div>`};
+ return `<span class="rct">ما تم إجراؤه (اختر ثم اضغط تثبيت)</span><div class="rcs" dir="ltr">${rcList(z).map(row).join('')}</div>${rcHas(z)?`<button type="button" class="btn rcok" onclick="rcOk(${i})">✓ تثبيت الإجراء</button>`:''}`}
+function rcUp(){(E.ss||[]).forEach((z,i)=>{const e=$('#rco'+i);if(e)e.innerHTML=rcBox(i)})}
+function rcT(i,k){const z=E.ss[i];z.op=z.op||{};if(z.op[k])delete z.op[k];else z.op[k]=1;rcUp()}
+function rcOk(i){E.ss[i].op.ok=1;rcUp()}
+function rcEd(i){delete E.ss[i].op.ok;rcUp()}
+function rcAdd(t,n){if(!n)return;const L=rcCn(t);if(!L.some(c=>c.n===n)){const j=n==='MB2'?L.findIndex(c=>c.n==='MB')+1:0;L.splice(j||L.length,0,{n,l:''})}rcUp()}
+function rcDel(t,j){rcCn(t).splice(j,1);rcUp()}
+function rcSame(i,t){const L=rcCn(t),a=rcPr(E.ss[i],t,L[0].n);L.slice(1).forEach(c=>Object.assign(rcPr(E.ss[i],t,c.n),a));rcUp()}
 function sess(s,i){
- return `<div class="cd"><div class="row"><b>الجلسة ${['الأولى','الثانية','الثالثة','الرابعة'][i]||(i+1)}</b>${E.ss.length>1?`<button class="sm g" onclick="rmSess(${i})">حذف الجلسة</button>`:''}</div><label>تاريخ الجلسة<input type="date" value="${s.date}" oninput="E.ss[${i}].date=this.value"></label><label>ما تم إجراؤه<textarea rows="3" oninput="E.ss[${i}].note=this.value">${esc(s.note)}</textarea></label><label class="btn s up">+ إضافة صور الأشعة<input type="file" accept="image/*" multiple hidden onchange="addImg(this,${i})"></label><div class="gr">${s.img.map((m,j)=>`<img src="${m}" onclick="rmImg(${i},${j})">`).join('')}</div>${s.img.length?'<p class="mut">اضغط على الصورة لحذفها</p>':''}${drSel(i)}<label>تكلفة هذه الجلسة<input type="text" inputmode="text" placeholder="مثال: 25000 أو 25 ألف" value="${esc(s.sc??'')}" oninput="E.ss[${i}].sc=pm(this.value);mh(this);stUp()"><small class="mut">${s.sc!==''&&s.sc!=null?'= '+money(s.sc)+' د.ع':''}</small></label><div class="two"><label>المبلغ المدفوع (التسديد ${SN[i]||(i+1)})<input type="text" inputmode="text" placeholder="مثال: 25000 أو 25 ألف" value="${esc(s.paid)}" oninput="E.ss[${i}].paid=pm(this.value);mh(this);syR();stUp()"><small class="mut">${s.paid!==''?'= '+money(s.paid)+' د.ع':''}</small></label><label>المبلغ المتبقي<input id="sr${i}" type="text" inputmode="text" placeholder="مثال: 25000 أو 25 ألف" value="${esc(s.rem)}" oninput="E.ss[${i}].rem=pm(this.value);mh(this);stUp()"><small class="mut">${s.rem!==''?'= '+money(s.rem)+' د.ع':''}</small></label></div><a class="sm" id="wss${i}" target="_blank" rel="noopener" href="#">إرسال دفعة الجلسة عبر واتساب</a></div>`}
+ return `<div class="cd"><div class="row"><b>الجلسة ${['الأولى','الثانية','الثالثة','الرابعة'][i]||(i+1)}</b>${E.ss.length>1?`<button class="sm g" onclick="rmSess(${i})">حذف الجلسة</button>`:''}</div><label>تاريخ الجلسة<input type="date" value="${s.date}" oninput="E.ss[${i}].date=this.value"></label><div class="rco" id="rco${i}">${rcBox(i)}</div><label>ملاحظات أخرى عن الجلسة (اختياري)<textarea rows="2" oninput="E.ss[${i}].note=this.value">${esc(s.note)}</textarea></label><label class="btn s up">+ إضافة صور الأشعة<input type="file" accept="image/*" multiple hidden onchange="addImg(this,${i})"></label><div class="gr">${s.img.map((m,j)=>`<img src="${m}" onclick="rmImg(${i},${j})">`).join('')}</div>${s.img.length?'<p class="mut">اضغط على الصورة لحذفها</p>':''}${drSel(i)}<label>تكلفة هذه الجلسة<input type="text" inputmode="text" placeholder="مثال: 25000 أو 25 ألف" value="${esc(s.sc??'')}" oninput="E.ss[${i}].sc=pm(this.value);mh(this);stUp()"><small class="mut">${s.sc!==''&&s.sc!=null?'= '+money(s.sc)+' د.ع':''}</small></label><div class="two"><label>المبلغ المدفوع (التسديد ${SN[i]||(i+1)})<input type="text" inputmode="text" placeholder="مثال: 25000 أو 25 ألف" value="${esc(s.paid)}" oninput="E.ss[${i}].paid=pm(this.value);mh(this);syR();stUp()"><small class="mut">${s.paid!==''?'= '+money(s.paid)+' د.ع':''}</small></label><label>المبلغ المتبقي<input id="sr${i}" type="text" inputmode="text" placeholder="مثال: 25000 أو 25 ألف" value="${esc(s.rem)}" oninput="E.ss[${i}].rem=pm(this.value);mh(this);stUp()"><small class="mut">${s.rem!==''?'= '+money(s.rem)+' د.ع':''}</small></label></div><a class="sm" id="wss${i}" target="_blank" rel="noopener" href="#">إرسال دفعة الجلسة عبر واتساب</a></div>`}
 function rmSess(i){ask('حذف هذه الجلسة مع صورها ومبلغها؟',()=>{E.ss.splice(i,1);syR();ed()})}
-function addSess(){const l=E.ss[E.ss.length-1];E.ss.push({date:today(),note:'',img:[],dr:l?l.dr:db.docs[0],paid:'',rem:l?l.rem:'',sc:''});ed()}
+function addSess(){rcFix();const l=E.ss[E.ss.length-1];E.ss.push({date:today(),note:'',img:[],dr:l?l.dr:db.docs[0],paid:'',rem:l?l.rem:'',sc:''});ed()}
 function addImg(inp,i){[...inp.files].forEach(f=>{const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);E.ss[i].img.push(c.toDataURL('image/jpeg',.6));ed()};im.src=rd.result};rd.readAsDataURL(f)})}
 function rmImg(i,j){E.ss[i].img.splice(j,1);ed()}
 function sy(w){
@@ -530,20 +584,67 @@ function syR(){
 const lpOf=x=>(x.lp||[]).reduce((t,p)=>t+(+p.a||0),0);
 const lrOf=x=>Math.max(0,(+x.labCost||0)-lpOf(x));
 const isCo=t=>t==='imp'||t==='ortho',isLb=t=>t==='crown'||t==='imp'||t==='ortho';
+const wlabL=()=>isCo(E.type)?'للشركة':'للمختبر';
 const wlab=()=>isCo(E.type)?'الشركة':'المختبر';
 const labTxt=p=>'السلام عليكم'+(isCo(E.type)?(E.company?'، '+(/^\s*شركة/.test(E.company)?'':'شركة ')+E.company.trim():''):(E.lab?'، '+(/^\s*مختبر/.test(E.lab)?'':'مختبر ')+E.lab.trim():''))+'. نود إعلامكم بتسديد مبلغ '+money(p.a)+' دينار عراقي'+(p.d?' بتاريخ '+p.d:'')+' عن حالة المريض '+E.name+' - '+svc(E)+'.'+(lrOf(E)>0?' المبلغ المتبقي لكم: '+money(lrOf(E))+' دينار.':' وبذلك تم تسديد كامل المبلغ المستحق لكم.')+' شكراً لكم على جهودكم وتعاونكم الطيب، '+cfg().cn+'.';
+/* جهات الزراعة الثلاث: gd = مختبر الدليل الجراحي، c = شركة الزرعات (الحقول القديمة نفسها)، pr = مختبر التركيبات */
+const IP=[['gd','مختبر الدليل الجراحي','الدليل الجراحي','مختبر','للمختبر','المختبر'],['c','شركة الزرعات','الزرعات','شركة','للشركة','الشركة'],['pr','مختبر التركيبات (البروس)','التركيبات','مختبر','للمختبر','المختبر']];
+const IPM={n:'company',ph:'labPhone',c:'labCost',lp:'lp',rn:'cRn',rp:'cRp',to:'cTo'};
+const ipO=(x,k)=>k==='c'?(x.con===false?null:x):x[k]||null,ipK=(k,f)=>k==='c'?IPM[f]:f;
+const ipG=(x,k,f)=>{const o=ipO(x,k),v=o&&o[ipK(k,f)];return v==null?(f==='lp'?[]:''):v};
+function ipS(k,f,v){const o=ipO(E,k);if(o)o[ipK(k,f)]=v}
+const ipPd=(x,k)=>ipG(x,k,'lp').reduce((t,p)=>t+(+p.a||0),0);
+/* كل الجهات التي لها حساب في الحالة، لأي قسم */
+function ipL(x){
+ if(x.type==='imp')return IP.filter(([k])=>k!=='c'?ipO(x,k):ipO(x,k)&&(x.company||+x.labCost>0)).map(([k,,s,t])=>({k:t,s,n:String(ipG(x,k,'n')).trim(),c:+ipG(x,k,'c')||0,p:ipPd(x,k)}));
+ if(!isLb(x.type))return [];const cr=x.type==='crown';
+ return [{k:cr?'مختبر':'شركة',s:'',n:String((cr?x.lab:x.company)||'').trim(),c:+x.labCost||0,p:lpOf(x)}]}
+const ltOf=x=>ipL(x).reduce((t,q)=>t+q.c,0);
+const ipRep=(x,k)=>ipG(x,k,'to')==='r',ipTel=(x,k)=>String(ipG(x,k,ipRep(x,k)?'rp':'ph')).trim();
+const ipNm=(k,t)=>{const n=String(ipG(E,k,'n')).trim();return n?(n.startsWith(t)?'':t+' ')+n:''};
+function ipHi(k,t){const a=ipNm(k,t),r=ipRep(E,k)?String(ipG(E,k,'rn')).trim():'';return 'السلام عليكم'+(r?' أستاذ '+r:'')+(a?(r?' - ':'، ')+a:'')}
+function ipTxt(k,p){const q=IP.find(z=>z[0]===k),m=Math.max(0,(+ipG(E,k,'c')||0)-ipPd(E,k));
+ return ipHi(k,q[3])+'. نود إعلامكم بتسديد مبلغ '+money(p.a)+' دينار عراقي'+(p.d?' بتاريخ '+p.d:'')+' عن '+q[2]+' لحالة المريض '+E.name+'.'+(m>0?' المبلغ المتبقي لكم: '+money(m)+' دينار.':+ipG(E,k,'c')>0?' وبذلك تم تسديد كامل المبلغ المستحق لكم.':'')+' شكراً لكم على جهودكم وتعاونكم الطيب، '+cfg().cn+'.'}
+/* دليل الجهات: يجلب أرقام الجهة ومندوبها من آخر حالة سُجلت لها */
+function ipDir(k){const M=new Map();db.recs.forEach(x=>{const add=o=>{const n=String(o.n||'').trim();if(!n)return;const g=M.get(n)||{n};['ph','rn','rp','to'].forEach(f=>{if(o[f])g[f]=o[f]});M.set(n,g)};
+ if(x.type==='imp')(k==='c'?['c']:['gd','pr']).forEach(j=>{if(ipO(x,j))add({n:ipG(x,j,'n'),ph:ipG(x,j,'ph'),rn:ipG(x,j,'rn'),rp:ipG(x,j,'rp'),to:ipG(x,j,'to')})});
+ else if(k!=='c'&&x.type==='crown')add({n:x.lab,ph:x.labPhone});else if(k==='c'&&x.type==='ortho')add({n:x.company,ph:x.labPhone})});return M}
+function ipPick(k){const g=ipDir(k).get(String(ipG(E,k,'n')).trim());if(!g||ipG(E,k,'ph')||ipG(E,k,'rp'))return;['ph','rn','rp','to'].forEach(f=>{if(g[f])ipS(k,f,g[f])});if(g.ph||g.rp){ed();toast('تم جلب أرقام '+g.n)}}
+function ipOn(k){if(k==='c')E.con=true;else E[k]={n:'',ph:'',rn:'',rp:'',to:'',c:'',lp:[]};ed()}
+function ipOff(k){const go=()=>{if(k==='c'){E.con=false;Object.assign(E,{company:'',labPhone:'',labCost:'',lp:[],cRn:'',cRp:'',cTo:''})}else delete E[k];ed()};
+ if(ipG(E,k,'n')||ipG(E,k,'c')||ipG(E,k,'lp').length)ask('إزالة '+IP.find(z=>z[0]===k)[1]+' من هذه الحالة مع تكلفته ودفعاته؟',go);else go()}
+function ipBox(){
+ const ph='inputmode="text" autocomplete="off" placeholder="مثال: 25000 أو 25 ألف"',mny=(l,v,on)=>`<label>${l}<input type="text" ${ph} value="${esc(v)}" oninput="${on};mh(this);labUp()"><small class="mut">${v!==''&&v!=null?'= '+money(v)+' د.ع':''}</small></label>`;
+ return `<b>الجهات التي تعاملنا معها في هذه الحالة</b><p class="mut">فعّل ما استخدمته فقط. لكل جهة رقمها وتكلفتها ودفعاتها.</p>`+IP.map(([k,l,,t,lt,at])=>{
+  if(!ipO(E,k))return `<button type="button" class="btn s ipa" onclick="ipOn('${k}')">+ ${l}</button>`;
+  const g=f=>ipG(E,k,f),r=ipRep(E,k),tx=(lb,f,ty)=>`<label>${lb}<input type="${ty||'text'}" value="${esc(g(f))}" oninput="ipS('${k}','${f}',this.value);labUp()"></label>`;
+  return `<div class="cd"><div class="row"><b>${l}</b><button type="button" class="sm g" onclick="ipOff('${k}')">إزالة</button></div><label>اسم ${at}<input list="ipd_${k}" autocomplete="off" value="${esc(g('n'))}" oninput="ipS('${k}','n',this.value);labUp()" onchange="ipPick('${k}')"></label><datalist id="ipd_${k}">${[...ipDir(k).keys()].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+<span class="rct">التواصل مع</span><div class="rcm ipm">${[['',at+' مباشرة'],['r','المندوب']].map(([v,n])=>`<button type="button" class="${(r?'r':'')===v?'on':''}" aria-pressed="${(r?'r':'')===v}" onclick="ipS('${k}','to','${v}');ed()">${n}</button>`).join('')}</div>
+${r?`<div class="two">${tx('اسم المندوب','rn')}${tx('رقم المندوب (واتساب)','rp','tel')}</div>`:tx('رقم '+at+' (واتساب)','ph','tel')}<a class="sm" id="ipw_${k}" target="_blank" rel="noopener" href="#">مراسلة ${r?'المندوب':at} واتساب</a>
+${mny('التكلفة على العيادة',g('c'),`ipS('${k}','c',pm(this.value))`)}`
++g('lp').map((p,i)=>`<div class="two">${mny('الدفعة '+(i+1)+' '+lt,p.a,`ipG(E,'${k}','lp')[${i}].a=pm(this.value)`)}<label>التاريخ<input type="date" value="${esc(p.d)}" oninput="ipG(E,'${k}','lp')[${i}].d=this.value;labUp()"></label></div><div class="row2"><a class="sm" id="ipp_${k}${i}" target="_blank" rel="noopener" href="#">إرسال الدفعة واتساب</a><button type="button" class="sm g" onclick="ipG(E,'${k}','lp').splice(${i},1);ed()">حذف الدفعة ${i+1}</button></div>`).join('')
++`<div class="row2"><button type="button" class="sm" onclick="ipPay('${k}')">+ دفعة ${lt}</button></div><p>المدفوع: <b id="ipd1_${k}"></b> | المتبقي ${lt}: <b id="ipd2_${k}"></b></p><p class="mut" id="ipn_${k}"></p></div>`}).join('')+`<div class="cd"><p>مجموع تكلفة الجهات: <b id="ipt1"></b><br>المدفوع لها: <b id="ipt2"></b> | المتبقي لها: <b id="ipt3"></b></p><p class="mut" id="cnet"></p></div>`}
+function ipPay(k){const o=ipO(E,k),f=ipK(k,'lp');(o[f]=o[f]||[]).push({a:'',d:today()});ed()}
+function ipUp(){
+ const L=(id,ok,h)=>{const e=$('#'+id);if(e){e.href=ok?h():'#';e.style.opacity=ok?1:.45;e.style.pointerEvents=ok?'auto':'none'}},T=(id,v)=>{const e=$('#'+id);if(e)e.textContent=v};let c=0,p=0,rm=0;
+ IP.forEach(([k,,s,t])=>{if(!ipO(E,k))return;const tel=ipTel(E,k),a=+ipG(E,k,'c')||0,b=ipPd(E,k),m=Math.max(0,a-b);c+=a;p+=b;rm+=m;T('ipd1_'+k,money(b));T('ipd2_'+k,money(m));
+  L('ipw_'+k,!!tel,()=>waLink(tel,ipHi(k,t)+'. معكم '+cfg().cn+(E.name?' بخصوص '+s+' لحالة المريض '+E.name:'')+'.'));
+  ipG(E,k,'lp').forEach((q,i)=>L('ipp_'+k+i,!!tel&&+q.a>0,()=>waLink(tel,ipTxt(k,q))));
+  T('ipn_'+k,tel?'':'أضف رقم '+(ipRep(E,k)?'المندوب':t==='شركة'?'الشركة':'المختبر')+' لتفعيل أزرار الواتساب')});
+ T('ipt1',money(c));T('ipt2',money(p));T('ipt3',money(rm))}
 function labBox(){
  const ph='placeholder="مثال: 25000 أو 25 ألف"';
  return `<div class="cd"><b>حساب ${wlab()}</b><label>رقم ${wlab()} (واتساب)<input type="tel" value="${esc(E.labPhone)}" oninput="E.labPhone=this.value;labUp()"></label><label>تكلفة ${wlab()}<input type="text" ${ph} value="${esc(E.labCost)}" oninput="E.labCost=pm(this.value);mh(this);labUp()"><small class="mut">${E.labCost!==''?'= '+money(E.labCost)+' د.ع':''}</small></label>`
- +E.lp.map((p,i)=>`<div class="two"><label>الدفعة ${i+1} لـ${wlab()}<input type="text" ${ph} value="${esc(p.a)}" oninput="E.lp[${i}].a=pm(this.value);mh(this);labUp()"><small class="mut">${p.a!==''?'= '+money(p.a)+' د.ع':''}</small></label><label>التاريخ<input type="date" value="${esc(p.d)}" oninput="E.lp[${i}].d=this.value;labUp()"></label></div><div class="row2"><a class="sm" id="wl${i}" target="_blank" rel="noopener" href="#">إرسال لـ${wlab()} عبر واتساب</a><button class="sm g" onclick="E.lp.splice(${i},1);ed()">حذف الدفعة ${i+1}</button></div>`).join('')
- +`<div class="row2"><button class="sm" onclick="E.lp.push({a:'',d:today()});ed()">+ دفعة لـ${wlab()}</button></div><p>المدفوع لـ${wlab()}: <b id="lpd"></b> | المتبقي لـ${wlab()}: <b id="lrm"></b></p><p class="mut" id="lwn"></p><p class="mut" id="cnet"></p></div>`;
+ +E.lp.map((p,i)=>`<div class="two"><label>الدفعة ${i+1} ${wlabL()}<input type="text" ${ph} value="${esc(p.a)}" oninput="E.lp[${i}].a=pm(this.value);mh(this);labUp()"><small class="mut">${p.a!==''?'= '+money(p.a)+' د.ع':''}</small></label><label>التاريخ<input type="date" value="${esc(p.d)}" oninput="E.lp[${i}].d=this.value;labUp()"></label></div><div class="row2"><a class="sm" id="wl${i}" target="_blank" rel="noopener" href="#">إرسال ${wlabL()} عبر واتساب</a><button class="sm g" onclick="E.lp.splice(${i},1);ed()">حذف الدفعة ${i+1}</button></div>`).join('')
+ +`<div class="row2"><button class="sm" onclick="E.lp.push({a:'',d:today()});ed()">+ دفعة ${wlabL()}</button></div><p>المدفوع ${wlabL()}: <b id="lpd"></b> | المتبقي ${wlabL()}: <b id="lrm"></b></p><p class="mut" id="lwn"></p><p class="mut" id="cnet"></p></div>`;
 }
 function labUp(){
+ if(E.type==='imp')ipUp();
  const a=$('#lpd'),b=$('#lrm');if(a)a.textContent=money(lpOf(E));if(b)b.textContent=money(lrOf(E));
  (E.lp||[]).forEach((p,i)=>{const e=$('#wl'+i);if(!e)return;const ok=!!E.labPhone&&(+p.a)>0;e.href=ok?waLink(E.labPhone,labTxt(p)):'#';e.style.opacity=ok?1:.45;e.style.pointerEvents=ok?'auto':'none'});
  const w=$('#lwn');if(w)w.textContent=(E.lp&&E.lp.length&&!E.labPhone)?'أضف رقم '+wlab()+' لتفعيل أزرار الواتساب':'';
- const C=(+(isCo(E.type)?E.costPt:E.cost)||0)-(+E.disc||0),Lc=+E.labCost||0,rt=C>0&&Lc>0?Math.max(0,(C-Lc)/C):1;
- const nt=$('#cnet');if(nt)nt.textContent=C>0?'تكلفة المريض بعد التخفيض '+money(C)+' − تكلفة '+wlab()+' '+money(Lc)+' = الصافي '+money(Math.max(0,C-Lc))+' (يُوزَّع على الأطراف بحسب المدفوع)':'';
+ const C=(+(isCo(E.type)?E.costPt:E.cost)||0)-(+E.disc||0),Lc=ltOf(E),rt=C>0&&Lc>0?Math.max(0,(C-Lc)/C):1;
+ const nt=$('#cnet');if(nt)nt.textContent=C>0?'تكلفة المريض بعد التخفيض '+money(C)+' − تكلفة '+(E.type==='imp'?'الجهات':wlab())+' '+money(Lc)+' = الصافي '+money(Math.max(0,C-Lc))+' (يُوزَّع على الأطراف بحسب المدفوع)':'';
 }
 const IC=[['xb','أشعة قبل'],['xa','أشعة بعد'],['pb','صورة النتيجة قبل'],['pa','صورة النتيجة بعد']];
 function cleanTop(){
@@ -640,7 +741,7 @@ function ed(){
  if(t!=='old'&&t!=='ortho'&&t!=='clean'&&t!=='cosm'&&(!isCS(t)||csOf(t).th))h+=`<b>${{ext:'السن المراد قلعه',comp:'السن المعالج بحشوة ضوئية',rct:'السن المراد له حشوة جذر',imp:'الأسنان المراد تعويضها بالزرعات',crown:'الأسنان المراد تغليفها أو المشمولة بالجسر'}[t]||'الأسنان المعالجة'}</b>`+pal();
  if(t==='rct')h+=inp('تكلفة العلاج الإجمالية','cost','m','','syR();stUp()')+inp('التخفيض (اختياري)','disc','m','dc0','stUp()')+'<p class="mut" id="scs"></p>'+E.ss.map(sess).join('')+`<button class="btn s" onclick="addSess()">+ إضافة جلسة</button>`;
  else if(t!=='old'){
-  if(isCo(t))h+=inp('اسم الشركة التي تم العمل معها','company','','','labUp()')+labBox();if(t==='crown')h+=inp('اسم المختبر الذي تم العمل عنده','lab','','','labUp()')+labBox();
+  if(t==='ortho')h+=inp('اسم الشركة التي تم العمل معها','company','','','labUp()')+labBox();if(t==='imp')h+=ipBox();if(t==='crown')h+=inp('اسم المختبر الذي تم العمل عنده','lab','','','labUp()')+labBox();
   const ck=t==='imp'||t==='ortho'?'costPt':'cost';if(t==='imp'||t==='ortho'||t==='crown')h+=inp('تكلفة العلاج على الطبيب','costDr','m');
   h+=drSel(-1);
   if(t==='imp'||t==='ortho')h+=inp('تكلفة العمل المنجز حتى الآن (اختياري، لحساب الدين)','done','m')+'<p class="mut">إن تركتها فارغة يُعدّ كامل المتبقي ديناً. وإن كتبتها فالدين = المنجز − المدفوع.</p>';
@@ -655,13 +756,13 @@ function dueOf(x){
  const d=debt(x);if(d<=0)return 0;if(x.stp)return d;
  const pd=paid(x);let ea=null;
  if(x.type==='rct'){
-  const ss=x.ss||[],dn=ss.filter(z=>z.note||(z.img&&z.img.length)||(+z.paid>0)),c=+x.cost||0;
+  const ss=x.ss||[],dn=ss.filter(z=>z.note||rcHas(z)||(z.img&&z.img.length)||(+z.paid>0)),c=+x.cost||0;
   if(ss.some(z=>z.sc!==''&&z.sc!=null))ea=dn.reduce((t,z)=>t+(+z.sc||0),0);
   else if(c>0&&ss.length)ea=c*dn.length/ss.length;
  }else if((x.type==='imp'||x.type==='ortho')&&x.done!==''&&x.done!=null)ea=+x.done||0;
  return ea==null?d:Math.min(d,Math.max(0,ea-pd));
 }
-function workDate(x){let d=x.date||'';if(x.type==='rct')(x.ss||[]).forEach(z=>{if((z.note||(+z.paid>0))&&z.date&&z.date>d)d=z.date});return d}
+function workDate(x){let d=x.date||'';if(x.type==='rct')(x.ss||[]).forEach(z=>{if((z.note||rcHas(z)||(+z.paid>0))&&z.date&&z.date>d)d=z.date});return d}
 function caseDoc(x){let d=x.dr;if(x.type==='rct')(x.ss||[]).forEach(z=>{if(z.rem!=='')d=z.dr});return d}
 function vDebt(){
  const O=db.docs.slice(1),A=[];FS.debt=FS.debt||{all:1};const s=FS.debt;
@@ -688,10 +789,10 @@ const svcOf=x=>svc(x);
 function vCDebt(){
  const G={},C=[],BM=[];FS.cdebt=FS.cdebt||{all:1};const fs=FS.cdebt;
  db.recs.forEach(x=>{
-  if(!isLb(x.type)||!(+x.labCost>0))return;const wm=[okM(workDate(x))?workDate(x).slice(0,7):'0000-00'];if(+x.labCost-lpOf(x)>0)BM.push(wm);if(!fIn(wm,fs))return;
-  const k=x.type==='crown'?'مختبر':'شركة',n=((x.type==='crown'?x.lab:x.company)||'غير محدد').trim()||'غير محدد',c=+x.labCost,p=lpOf(x),r=Math.max(0,c-p);
+  if(!isLb(x.type))return;const PL=ipL(x).filter(q=>q.c>0);if(!PL.length)return;const wm=[okM(workDate(x))?workDate(x).slice(0,7):'0000-00'];if(PL.some(q=>q.c>q.p))BM.push(wm);if(!fIn(wm,fs))return;
+  PL.forEach(q=>{const k=q.k,n=q.n||'غير محدد',c=q.c,p=q.p,r=Math.max(0,c-p),s=q.s;
   const g=G[k+'|'+n]=G[k+'|'+n]||{k,n,c:0,p:0,r:0,cs:0};g.c+=c;g.p+=p;g.r+=r;g.cs++;
-  if(r>0)C.push({x,k,n,c,p,r});
+  if(r>0)C.push({x,k,n,c,p,r,s})});
  });
  const a=Object.values(G).filter(g=>g.r>0).sort((p,q)=>q.r-p.r);
  const T=a.reduce((t,g)=>t+g.r,0),TL2=a.filter(g=>g.k==='مختبر').reduce((t,g)=>t+g.r,0),TC=T-TL2;
@@ -701,7 +802,7 @@ ${fBar('cdebt',BM,{all:['كل الديون المفتوحة',BM.length]})}
 <h3 style="margin-top:14px">${fs.all?'كل الديون المفتوحة':'📁 '+fLb(fs)}</h3>
 <div class="sg">${card('إجمالي المتبقي للجميع',T,'t')}${card('المتبقي للمختبرات',TL2)}${card('المتبقي للشركات',TC)}</div>
 <div class="tw"><table><thead><tr><th>الجهة</th><th>النوع</th><th>الحالات</th><th>التكلفة</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>${a.map(g=>`<tr><td><b>${esc(g.n)}</b></td><td>${g.k}</td><td>${g.cs}</td><td>${mr(g.c)}</td><td>${mr(g.p)}</td><td class="dg">${mr(g.r)}</td></tr>`).join('')||'<tr><td colspan="6" class="em">لا توجد مبالغ متبقية للمختبرات أو الشركات.</td></tr>'}${a.length?`<tr class="tot"><td colspan="3">الإجمالي</td><td>${mr(a.reduce((t,g)=>t+g.c,0))}</td><td>${mr(a.reduce((t,g)=>t+g.p,0))}</td><td>${mr(T)}</td></tr>`:''}</tbody></table></div>
-<h4>تفصيل الحالات</h4><div class="tw"><table><thead><tr><th>المريض</th><th>الجهة</th><th>القسم</th><th>التكلفة</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>${C.map(e=>`<tr><td>${esc(e.x.name)}</td><td>${e.k} ${esc(e.n)}</td><td>${TL[e.x.type].replace('مرضى ','')}</td><td>${mr(e.c)}</td><td>${mr(e.p)}</td><td class="dg">${mr(e.r)}</td></tr>`).join('')||'<tr><td colspan="6" class="em">—</td></tr>'}</tbody></table></div>`}
+<h4>تفصيل الحالات</h4><div class="tw"><table><thead><tr><th>المريض</th><th>الجهة</th><th>القسم</th><th>التكلفة</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>${C.map(e=>`<tr><td>${esc(e.x.name)}</td><td>${e.n.startsWith(e.k)?'':e.k+' '}${esc(e.n)}</td><td>${TL[e.x.type].replace('مرضى ','')}${e.x.type==='imp'?' - '+e.s:''}</td><td>${mr(e.c)}</td><td>${mr(e.p)}</td><td class="dg">${mr(e.r)}</td></tr>`).join('')||'<tr><td colspan="6" class="em">—</td></tr>'}</tbody></table></div>`}
 /* المصاريف */
 const xpOf=m=>db.exp.filter(e=>(e.d||'').slice(0,7)===m).sort((a,b)=>b.d.localeCompare(a.d));
 function xpT(m){const l=xpOf(m);return `<div class="tw"><table><thead><tr><th>التاريخ</th><th>المصروف</th><th>السعر</th><th></th></tr></thead><tbody>${l.map(e=>`<tr><td>${e.d}</td><td>${esc(e.n)}</td><td>${money(e.a)}</td><td><button class="sm" onclick="xpBox('','${e.id}')">تعديل</button> <button class="sm g" onclick="delx('${e.id}')">حذف</button></td></tr>`).join('')||'<tr><td colspan="4" class="em">لا مصاريف في هذا الشهر.</td></tr>'}${l.length?`<tr class="tot"><td colspan="2">المجموع</td><td>${money(sum(l,'a'))}</td><td></td></tr>`:''}</tbody></table></div>`}
@@ -737,7 +838,7 @@ const own=()=>db.docs[0]||'الطبيب';
 const cfg=()=>{const c=Object.assign({cn:'',full:'',dl:'',ph:'',tg:'',addr:''},db.cfg||{});c.cn=c.cn||'العيادة';c.full=c.full||c.cn;c.dl=c.dl||own();return c};
 const HI=()=>false;
 const rate=d=>db.rt&&db.rt[d]!=null?+db.rt[d]:30;
-function nr(x){if(!isLb(x.type))return 1;const C=(+(isCo(x.type)?x.costPt:x.cost)||0)-(+x.disc||0),L=+x.labCost||0;return C>0&&L>0?Math.max(0,(C-L)/C):1}
+function nr(x){if(!isLb(x.type))return 1;const C=(+(isCo(x.type)?x.costPt:x.cost)||0)-(+x.disc||0),L=ltOf(x);return C>0&&L>0?Math.max(0,(C-L)/C):1}
 const pmOf=n=>(db.pm&&db.pm[n])||'pct';
 function split(a,d){
  if(!d||d===own()||pmOf(d)==='sal')return{inv:0,a,o:0};
@@ -1301,7 +1402,7 @@ const okM=d=>/^\d{4}-\d\d/.test(d||'');
 function vMs(x){
  const S=new Set(),a=d=>{if(okM(d))S.add(d.slice(0,7))};
  if(x.type!=='old'){a(x.date);(x.pays||[]).forEach(q=>+q.a&&a(q.d));
-  if(x.type==='rct')(x.ss||[]).forEach(z=>{if(z.note||(z.img&&z.img.length)||+z.paid>0)a(z.date)});
+  if(x.type==='rct')(x.ss||[]).forEach(z=>{if(z.note||rcHas(z)||(z.img&&z.img.length)||+z.paid>0)a(z.date)});
   if(x.type==='clean')(x.cs||[]).forEach(z=>a(z.d));if(x.type==='cosm')(x.cx||[]).forEach(z=>a(z.d))}
  (x.st||[]).forEach(q=>+q.a&&a(q.d));
  if(!S.size&&x.type!=='old')S.add('0000-00');
@@ -2504,7 +2605,7 @@ async function boot(){
 }
 
 /* التحديث التلقائي */
-const APPV='1.13.0',CHG=['قسم الترويج والإعلانات: أرقام المرضى وأسماؤهم في قائمة واحدة، وإرسال العروض لهم عبر واتساب، مع روابط صفحات العيادة','حذف ملف المريض كاملاً من قائمة المريض، مع إمكانية التراجع','الوصفة: قسم المقويات والفيتامينات، وفيه جرعات فيتامين D3 حسب الفئة (وقاية، كبار السن، نقص مثبت بالتحليل) مع خيار إضافة الكالسيوم وK2','نقل البيانات إلى حساب آخر: ملف واحد بكل المرضى والصور، ترسله لنفسك وتضيفه في الحساب الجديد (قسم الأرشفة)','المزامنة مع كوكل تستمر تلقائياً أثناء الاستخدام بدون الحاجة إلى ضغط زر المزامنة كل ساعة','عند تبديل الهاتف: سجّل الدخول بنفس حساب كوكل وتعود أحدث بياناتك وصورك','حماية إضافية تمنع حذف البيانات من كوكل إذا فقد أحد الأجهزة بياناته','مخطط أسنان جديد بأشكال الأسنان الحقيقية: الدائمية بالأرقام 1–8 واللبنية بالحروف A–E، مع عرض «مختلط» للأطفال يُختار تلقائياً حسب العمر','الملخص الشهري: جدول الدخل شهراً بشهر مع المصاريف والرواتب والصافي','إضافة مصروف بتاريخ تختاره ليُحسب على شهره حتى لو أدخلته لاحقاً، مع تعديل أي مصروف سابق','الوصفة: الأدوية مطوية تحت كل قسم، وفتح قسم يغلق الآخر','وصفات الأطفال (4–14 سنة): جرعة الشراب أو الحبوب محسوبة بالوزن','إرشادات الفلورايد الوقائي حسب عمر الطفل وخطورة التسوس','العلاجات الموضعية للتقرحات الفموية: تذكير بعمل الدواء للطبيب فقط، وطريقة الاستخدام للمريض في الوصفة','إصلاح تسجيل الدخول لمن لم يعلّم مربع Google Drive في صفحة كوكل: رسالة واضحة وزر يعيد طلب الإذن','تصميم جديد بواجهتين: على التابلت قائمة جانبية ثابتة بكل الأقسام مع بطاقات وجدول، وعلى الهاتف شريط سفلي وبطاقات أقسام وقائمة مرضى مرتبة','بطاقات سريعة: عدد المرضى ودخل اليوم ومواعيد اليوم (الدخل يبقى مخفياً إذا كان القسم مقفلاً)','زر ⋮ بجانب كل مريض يجمع: الملف والوصفة وواتساب والحذف','اختيار الشهر أو السنة من زر الفلتر بجانب البحث','الجداول المالية تظهر على الهاتف كبطاقات بدون سحب يميناً ويساراً','خانات شهرية وسنوية للمرضى في ملف المرضى وكل الأقسام: كل شهر في خانته، والأشهر تتجمع داخل سنتها تلقائياً، والمريض يظهر في كل شهر راجع فيه بملف واحد','البحث يجد المريض في كل الأشهر والسنوات ويعرض خانته','الدخل والديون والملخص موزّعة على الأشهر والسنوات مع ملخص سنوي','استيراد المرضى من ملف Excel من برنامج آخر، أو من نموذج جاهز للعيادات التي تعمل بالأوراق (قسم الأرشفة)، مع مراجعة قبل الحفظ وإمكانية التراجع','الديون السابقة المستوردة منفصلة، ولا تدخل في الدخل إلا عند تسديدها','إصلاح عمود المتبقي الذي كان يظهر مقصوصاً','المتبقي يُفصل إلى «دين» عن العمل المنجز فعلاً و«باقي العلاج» الذي لم يُنجز بعد، وزر «إيقاف العلاج» عندما لا يُكمل المريض فيُلغى باقي المبلغ','زر المزامنة أصبح صغيراً ومرتباً، ويختفي عند فتح القوائم حتى لا يغطي الخيارات','عبارة جديدة أسفل اسم العيادة: توكل على الله واستعن بالله ولا تعجز!','تعديل اسم المريض أو رقمه أو عمره أو تاريخه المرضي من ملفه مرة واحدة لكل علاجاته، ودمج تلقائي عند تطابق الاسم والرقم','تنبيه للمرضى بنفس رقم الهاتف وبأسماء مختلفة (خطأ في كتابة الاسم) مع زر دمج','ملف المريض الموحّد: قسم «المرضى» يجمع كل علاجات المريض من جميع الأقسام في ملف واحد، ويميّز بين المرضى المتشابهين بالاسم برقم الهاتف مع مجموع التكلفة والمدفوع والمتبقي','عند إضافة مريض يظهر اقتراح بالمرضى المسجّلين، وبضغطة تُنقل معلوماته بدون إعادة كتابة، ويمكن إضافة علاج جديد له من ملفه مباشرة','توحيد المعلومات: تعديل الهاتف أو العمر أو التاريخ المرضي في أي علاج يُحدَّث في كل علاجات المريض','التسديد الموحّد: مبلغ واحد يتوزّع تلقائياً على علاجات المريض المتبقية ويُسجَّل في الدخل اليومي','قفل الأقسام أصبح اختيارياً: تشغيله أو إيقافه، واختيار الأقسام المقفلة، ومدة القفل التلقائي','رمز القفل مرتبط بحساب كوكل: يُنقل مع بياناتك إلى أجهزتك الأخرى، ويمكن تعيين رمز جديد في أي وقت بتأكيد حسابك بدون الرمز القديم','لم يعد المتصفح يعرض «استخدام كلمة المرور المحفوظة» عند إدخال الرمز','مزامنة الأجهزة: ما تُدخله على الهاتف يظهر على التابلت أو جهاز الاستقبال تلقائياً عند توفر الإنترنت','تخصيص البرنامج من «تطوير النظام»: إضافة أقسام جديدة وتغيير أسماء الأقسام وحقول إضافية وقوائم اختيار ونصوص رسائل واتساب'];let upT=Date.now();
+const APPV='1.14.0',CHG=['إرسال تفاصيل التسديد لكل حالات المريض عبر واتساب من مربع «المدفوع الكلي» في ملفه','حشوات الجذور: إجراءات جاهزة لكل جلسة، مع أطوال القنوات وقياسات التحضير لكل قناة','الزراعة: حساب مستقل لمختبر الدليل الجراحي وشركة الزرعات ومختبر التركيبات، مع التواصل المباشر أو عبر المندوب','قسم الترويج والإعلانات: أرقام المرضى وأسماؤهم في قائمة واحدة، وإرسال العروض لهم عبر واتساب، مع روابط صفحات العيادة','حذف ملف المريض كاملاً من قائمة المريض، مع إمكانية التراجع','الوصفة: قسم المقويات والفيتامينات، وفيه جرعات فيتامين D3 حسب الفئة (وقاية، كبار السن، نقص مثبت بالتحليل) مع خيار إضافة الكالسيوم وK2','نقل البيانات إلى حساب آخر: ملف واحد بكل المرضى والصور، ترسله لنفسك وتضيفه في الحساب الجديد (قسم الأرشفة)','المزامنة مع كوكل تستمر تلقائياً أثناء الاستخدام بدون الحاجة إلى ضغط زر المزامنة كل ساعة','عند تبديل الهاتف: سجّل الدخول بنفس حساب كوكل وتعود أحدث بياناتك وصورك','حماية إضافية تمنع حذف البيانات من كوكل إذا فقد أحد الأجهزة بياناته','مخطط أسنان جديد بأشكال الأسنان الحقيقية: الدائمية بالأرقام 1–8 واللبنية بالحروف A–E، مع عرض «مختلط» للأطفال يُختار تلقائياً حسب العمر','الملخص الشهري: جدول الدخل شهراً بشهر مع المصاريف والرواتب والصافي','إضافة مصروف بتاريخ تختاره ليُحسب على شهره حتى لو أدخلته لاحقاً، مع تعديل أي مصروف سابق','الوصفة: الأدوية مطوية تحت كل قسم، وفتح قسم يغلق الآخر','وصفات الأطفال (4–14 سنة): جرعة الشراب أو الحبوب محسوبة بالوزن','إرشادات الفلورايد الوقائي حسب عمر الطفل وخطورة التسوس','العلاجات الموضعية للتقرحات الفموية: تذكير بعمل الدواء للطبيب فقط، وطريقة الاستخدام للمريض في الوصفة','إصلاح تسجيل الدخول لمن لم يعلّم مربع Google Drive في صفحة كوكل: رسالة واضحة وزر يعيد طلب الإذن','تصميم جديد بواجهتين: على التابلت قائمة جانبية ثابتة بكل الأقسام مع بطاقات وجدول، وعلى الهاتف شريط سفلي وبطاقات أقسام وقائمة مرضى مرتبة','بطاقات سريعة: عدد المرضى ودخل اليوم ومواعيد اليوم (الدخل يبقى مخفياً إذا كان القسم مقفلاً)','زر ⋮ بجانب كل مريض يجمع: الملف والوصفة وواتساب والحذف','اختيار الشهر أو السنة من زر الفلتر بجانب البحث','الجداول المالية تظهر على الهاتف كبطاقات بدون سحب يميناً ويساراً','خانات شهرية وسنوية للمرضى في ملف المرضى وكل الأقسام: كل شهر في خانته، والأشهر تتجمع داخل سنتها تلقائياً، والمريض يظهر في كل شهر راجع فيه بملف واحد','البحث يجد المريض في كل الأشهر والسنوات ويعرض خانته','الدخل والديون والملخص موزّعة على الأشهر والسنوات مع ملخص سنوي','استيراد المرضى من ملف Excel من برنامج آخر، أو من نموذج جاهز للعيادات التي تعمل بالأوراق (قسم الأرشفة)، مع مراجعة قبل الحفظ وإمكانية التراجع','الديون السابقة المستوردة منفصلة، ولا تدخل في الدخل إلا عند تسديدها','إصلاح عمود المتبقي الذي كان يظهر مقصوصاً','المتبقي يُفصل إلى «دين» عن العمل المنجز فعلاً و«باقي العلاج» الذي لم يُنجز بعد، وزر «إيقاف العلاج» عندما لا يُكمل المريض فيُلغى باقي المبلغ','زر المزامنة أصبح صغيراً ومرتباً، ويختفي عند فتح القوائم حتى لا يغطي الخيارات','عبارة جديدة أسفل اسم العيادة: توكل على الله واستعن بالله ولا تعجز!','تعديل اسم المريض أو رقمه أو عمره أو تاريخه المرضي من ملفه مرة واحدة لكل علاجاته، ودمج تلقائي عند تطابق الاسم والرقم','تنبيه للمرضى بنفس رقم الهاتف وبأسماء مختلفة (خطأ في كتابة الاسم) مع زر دمج','ملف المريض الموحّد: قسم «المرضى» يجمع كل علاجات المريض من جميع الأقسام في ملف واحد، ويميّز بين المرضى المتشابهين بالاسم برقم الهاتف مع مجموع التكلفة والمدفوع والمتبقي','عند إضافة مريض يظهر اقتراح بالمرضى المسجّلين، وبضغطة تُنقل معلوماته بدون إعادة كتابة، ويمكن إضافة علاج جديد له من ملفه مباشرة','توحيد المعلومات: تعديل الهاتف أو العمر أو التاريخ المرضي في أي علاج يُحدَّث في كل علاجات المريض','التسديد الموحّد: مبلغ واحد يتوزّع تلقائياً على علاجات المريض المتبقية ويُسجَّل في الدخل اليومي','قفل الأقسام أصبح اختيارياً: تشغيله أو إيقافه، واختيار الأقسام المقفلة، ومدة القفل التلقائي','رمز القفل مرتبط بحساب كوكل: يُنقل مع بياناتك إلى أجهزتك الأخرى، ويمكن تعيين رمز جديد في أي وقت بتأكيد حسابك بدون الرمز القديم','لم يعد المتصفح يعرض «استخدام كلمة المرور المحفوظة» عند إدخال الرمز','مزامنة الأجهزة: ما تُدخله على الهاتف يظهر على التابلت أو جهاز الاستقبال تلقائياً عند توفر الإنترنت','تخصيص البرنامج من «تطوير النظام»: إضافة أقسام جديدة وتغيير أسماء الأقسام وحقول إضافية وقوائم اختيار ونصوص رسائل واتساب'];let upT=Date.now();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{})}
 async function upChk(man){
  const um=t=>{const e=document.getElementById('upm');if(e&&man)e.textContent=t};
